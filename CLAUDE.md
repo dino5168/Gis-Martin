@@ -44,6 +44,7 @@ Lua 同理：改 `D:\…\osm2pgsql\taiwan.lua` → `Copy-Item` 到 `C:\gis\osm\t
   - `05_land.sql` 需先以 shp2pgsql 載入 `land_polygons_raw`；`land*` 表不受重匯影響。
   - `tile_land` 是 SQL function，建立時會檢查 `land*` 表存在 → 05 必須早於 02。
   - `01` 的 `boundary_lines`（縣市、鄉鎮市區、村里的陸上共用邊界，建表約 65 秒）讀 `land` → 初次建置須 05 早於 01；之後重匯 land 仍在，照常 01 → 02。
+- **區域庫 `osm_taipei`（雙北）**：不另匯入，從 `osm_taiwan` dump/restore 後跑 `06_clip_region.sql`（拒絕在 osm_taiwan 執行）→ 01 → 02；全台資料更新後要重做。由服務 `MartinTilesTaipei`（:3002，`config.taipei.yaml`）提供，前端 `pnpm dev:taipei`（:5174）。`03_verify` 的全台縣市／村里數量門檻在此庫必然失敗。
 - 綜合表 `*_z8`（z≤8）、`*_z11`（z9–11）用一般 table（非 materialized view），因 osm2pgsql DROP 原表時相依 view 會擋住。
 
 ## 常用指令

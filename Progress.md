@@ -71,6 +71,7 @@ Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不
 | 23 | 台北市公車動態（`Tasks/Router/1-串接API.md`） | 前端直接輪詢 Data.Taipei `GetBusData.gz`（CORS `*`、免金鑰、30 秒、`DecompressionStream` 解壓、WGS84）；去／返程配色＋依方位角旋轉的方向箭頭；路線下拉選單 416 條（`GetRoute.gz`，**`RouteID`＝`pathAttributeId`**），選路線自動縮放；圖層關閉或背景分頁停止輪詢 | web/README.md |
 | 24 | 路徑規劃（`Question/1-最短路徑.md`） | 評估 pgRouting（現有 `roads` 未在路口切段、無 node id／通行 tags）後改採**自架 OSRM 6.0（Docker，MLD）**：car／foot 建置共約 4 分鐘、執行時約 1.7 GB；開車結果與 OSRM 官方 demo 一致，查詢 4–12 ms。前端側欄「路徑規劃」：地圖點選起訖、開車／步行、對調、清除，路線疊在 GeoJSON source；`VITE_OSRM_URL` 選用（dev 經 Vite proxy）；vitest 156 項通過、瀏覽器驗證。正式站經 Caddy＋quick tunnel 開放（長期仍需 named tunnel） |
 | 25 | 多點路線（`Tasks/6`，參考 Google 地圖） | A／B／C… 地點清單（最多 10）、拖曳圓點或 Alt+↑↓ 排序、⊕ 新增目的地、反轉順序、每列 ×；欄位顯示 OSRM `/nearest` 道路名稱（無名顯示座標）；地圖標記字母與清單一致；新增 `routing/waypoints.ts` 純函式；vitest 174 項、typecheck、build 通過，本機瀏覽器驗證。差異：欄位不能輸入地址搜尋（需地理編碼，列待辦） | web/README.md、`Tasks/6-參考Google最短路徑.md` | web/README.md、`Question/1-最短路徑.md` |
+| 26 | 雙北區域庫 `osm_taipei`（`Tasks/7`） | 由 `osm_taiwan` `pg_dump -Fc`→`pg_restore` 複製，`06_clip_region.sql` 刪除與「臺北市 1293250 ∪ 新北市 1527220 外擴 0.005°」不相交的 feature（保留完整幾何；`land*` 不裁），再跑 01→02。DB 227 MB（全台 887 MB）。`03_verify` 除全台縣市／鄉鎮／村里數量門檻外皆通過。第二個 Martin 服務 `MartinTilesTaipei`（127.0.0.1:3002，`config.taipei.yaml`；安裝腳本加 `-ServiceId/-Database/-Port`）。前端 `pnpm dev:taipei` → localhost:5174（`.env.taipei.local`）。基隆被新北包圍但不在範圍內，顯示為空白 | `martin/06_clip_region.sql` |
 
 ### 2026-11-20 工作紀錄
 

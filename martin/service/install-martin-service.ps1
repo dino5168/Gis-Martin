@@ -1,7 +1,10 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Installs (or reinstalls) Martin as the Windows service "MartinTiles" using WinSW.
+    Installs (or reinstalls) Martin as a Windows service using WinSW.
+    Default: service "MartinTiles" serving osm_taiwan on port 3000.
+    Regional instance (Taipei + New Taipei):
+      -ServiceId MartinTilesTaipei -Database osm_taipei -Port 3002 -ConfigPath C:\gis\osm\martin\config.taipei.yaml
 
 .DESCRIPTION
     - Binaries go to C:\Program Files\MartinTiles (admin-only write), so a
@@ -27,19 +30,32 @@
 
 .PARAMETER LogFile
     Transcript of this installer (useful because the elevated window closes).
+    Defaults to C:\ProgramData\<ServiceId>\install.log.
+
+.PARAMETER ServiceId
+    Windows service name; also names C:\Program Files\<ServiceId> and C:\ProgramData\<ServiceId>.
+
+.PARAMETER Database
+    Database to serve; defaults to OSM_DB from the .env file.
+
+.PARAMETER Port
+    Port for the /health check; must match listen_addresses in ConfigPath.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$WinSWPath,
     [string]$EnvFile = 'C:\gis\osm\.env',
     [string]$ConfigPath = 'C:\gis\osm\martin\config.yaml',
     [string]$MartinExe = 'C:\Tools\martin\martin.exe',
-    [string]$LogFile = 'C:\ProgramData\MartinTiles\install.log'
+    [string]$LogFile = '',
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9]*$')][string]$ServiceId = 'MartinTiles',
+    [ValidatePattern('^[a-z_][a-z0-9_]*$')][string]$Database = '',
+    [ValidateRange(1, 65535)][int]$Port = 3000
 )
 
 $ErrorActionPreference = 'Stop'
-$ServiceId = 'MartinTiles'
-$InstallDir = 'C:\Program Files\MartinTiles'
-$DataDir = 'C:\ProgramData\MartinTiles'
+$InstallDir = Join-Path 'C:\Program Files' $ServiceId
+$DataDir = Join-Path 'C:\ProgramData' $ServiceId
+if (-not $LogFile) { $LogFile = Join-Path $DataDir 'install.log' }
 $LogDir = Join-Path $DataDir 'logs'
 $ServiceAccount = 'NT AUTHORITY\LocalService'
 # Well-known SIDs avoid localized account names (e.g. on zh-TW Windows).
@@ -78,9 +94,10 @@ try {
     foreach ($k in 'MARTIN_USER', 'MARTIN_PASSWORD', 'PGHOST', 'PGPORT', 'OSM_DB') {
         if (-not $cfg[$k]) { throw "$k is missing in $EnvFile" }
     }
+    if (-not $Database) { $Database = $cfg.OSM_DB }
     $dbUrl = 'postgresql://{0}:{1}@{2}:{3}/{4}' -f `
         [uri]::EscapeDataString($cfg.MARTIN_USER), [uri]::EscapeDataString($cfg.MARTIN_PASSWORD),
-        $cfg.PGHOST, $cfg.PGPORT, $cfg.OSM_DB
+        $cfg.PGHOST, $cfg.PGPORT, $Database
 
     # --- Remove an existing installation (idempotent reinstall) ---
     $svcExe = Join-Path $InstallDir "$ServiceId.exe"
@@ -102,8 +119,8 @@ try {
     $xml = @"
 <service>
   <id>$ServiceId</id>
-  <name>Martin Vector Tiles (Taiwan OSM)</name>
-  <description>Martin MVT tile server for the osm_taiwan PostGIS database. Config: $(& $esc $ConfigPath)</description>
+  <name>Martin Vector Tiles ($Database)</name>
+  <description>Martin MVT tile server for the $Database PostGIS database. Config: $(& $esc $ConfigPath)</description>
   <executable>$(& $esc (Join-Path $InstallDir 'martin.exe'))</executable>
   <arguments>--config "$(& $esc $ConfigPath)"</arguments>
   <env name="MARTIN_DB_URL" value="$(& $esc $dbUrl)" />
@@ -138,7 +155,7 @@ try {
     Invoke-Native $svcExe @('install')
     # Built-in accounts need no password; PS 5.1 would also drop an empty '' argument.
     Invoke-Native 'sc.exe' @('config', $ServiceId, 'obj=', $ServiceAccount)
-    Invoke-Native 'sc.exe' @('description', $ServiceId, 'Martin MVT tile server (osm_taiwan). Managed by WinSW.')
+    Invoke-Native 'sc.exe' @('description', $ServiceId, "Martin MVT tile server ($Database, port $Port). Managed by WinSW.")
     Start-Service $ServiceId
 
     # --- Wait for the health endpoint ---
@@ -146,7 +163,7 @@ try {
     $healthy = $false
     while ((Get-Date) -lt $deadline) {
         try {
-            $null = Invoke-WebRequest 'http://127.0.0.1:3000/health' -UseBasicParsing -TimeoutSec 2
+            $null = Invoke-WebRequest "http://127.0.0.1:$Port/health" -UseBasicParsing -TimeoutSec 2
             $healthy = $true
             break
         } catch {

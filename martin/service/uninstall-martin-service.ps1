@@ -8,15 +8,20 @@
     Logs in C:\ProgramData\MartinTiles are kept unless -RemoveLogs is given.
     ASCII-only on purpose (Windows PowerShell 5.1 reads BOM-less scripts as ANSI).
 
+.PARAMETER ServiceId
+    Service to remove (default MartinTiles; regional instance: MartinTilesTaipei).
+
 .PARAMETER RemoveLogs
     Also delete C:\ProgramData\MartinTiles.
 #>
-param([switch]$RemoveLogs)
+param(
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9]*$')][string]$ServiceId = 'MartinTiles',
+    [switch]$RemoveLogs
+)
 
 $ErrorActionPreference = 'Stop'
-$ServiceId = 'MartinTiles'
-$InstallDir = 'C:\Program Files\MartinTiles'
-$DataDir = 'C:\ProgramData\MartinTiles'
+$InstallDir = Join-Path 'C:\Program Files' $ServiceId
+$DataDir = Join-Path 'C:\ProgramData' $ServiceId
 
 if (Get-Service $ServiceId -ErrorAction SilentlyContinue) {
     Stop-Service $ServiceId -Force -ErrorAction SilentlyContinue
