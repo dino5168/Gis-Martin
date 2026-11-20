@@ -9,9 +9,12 @@
 
 ### 2026-11-20 收工狀態（下次接續）
 
-- 最新 commit：`0d3333a`（多點路線規劃，`Tasks/6`）；已 push、Pages 自動部署（不需改變數），**正式站多點路線尚未實地驗證**
+- **雙北區域庫（`Tasks/7`，已完成表 #26）在分支 `taipei-region-db`（commit `14d2060`），尚未併回 `main`、未 push**；併回：`git switch main; git merge --ff-only taipei-region-db`
+  - `osm_taipei`（227 MB）＋服務 `MartinTilesTaipei`（127.0.0.1:3002，開機自動）＋前端 `pnpm dev:taipei`（localhost:5174）；瀏覽器畫面尚未肉眼確認
+  - 全台 PBF 更新後雙北庫要重做（dump／restore → 06 → 01 → 02，見 CLAUDE.md）；基隆不在範圍內（空白）
+- `main` 最新 commit：`e25e1e2`（多點路線規劃，`Tasks/6`）；已 push、Pages 自動部署（不需改變數），**正式站多點路線尚未實地驗證**
 - 前一版 `86b1d64`（OSRM Caddy 代理＋quick tunnel）已在正式站驗證：底圖正常、路徑規劃可算路線
-- Vite 開發伺服器因系統記憶體不足被停止（非程式問題）；下次需手動 `pnpm dev`
+- Vite 開發伺服器不是服務：全台版 `pnpm dev`（:5173）、雙北版 `pnpm dev:taipei`（:5174）每次需手動啟動
 - **兩條 quick tunnel 皆為排程工作**（使用者登入時執行、72 小時自動停止、**登出／重開機就會停**；未設失敗自動重啟，因為重啟會換網址）
 
 | 排程工作 | 轉到 | 目前網址（Pages 變數） | 日誌 | 約略到期 |
@@ -31,11 +34,11 @@
 ## 下次進來先做
 
 ```powershell
-Get-Service postgresql-x64-17, MartinTiles           # 兩者都應為 Running（開機自動啟動）
-Invoke-WebRequest http://127.0.0.1:3000/health -UseBasicParsing | Select-Object StatusCode
+Get-Service postgresql-x64-17, MartinTiles, MartinTilesTaipei   # 皆應為 Running（開機自動啟動）
+Invoke-WebRequest http://127.0.0.1:3000/health -UseBasicParsing | Select-Object StatusCode   # 雙北版 :3002
 docker ps --format '{{.Names}} {{.Status}}'          # osrm-car / osrm-foot / osrm-proxy（需先開 Docker Desktop）
 Get-ScheduledTask GisMartin-QuickTunnel, GisMartin-OsrmTunnel | Select-Object TaskName, State   # Running 才有對外；Ready = 已停
-Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不是服務，需手動啟動
+Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不是服務，需手動啟動（雙北版：pnpm dev:taipei → :5174）
 # 瀏覽 http://localhost:5173（必須用 localhost）；路徑規劃經 Vite proxy /osrm/* 打本機 OSRM
 ```
 
