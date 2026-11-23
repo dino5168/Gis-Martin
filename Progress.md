@@ -19,8 +19,8 @@
 
 | 排程工作 | 轉到 | 目前網址（Pages 變數） | 日誌 | 約略到期 |
 |---|---|---|---|---|
-| `GisMartin-QuickTunnel` | Martin `127.0.0.1:3000` | `https://nelson-coaching-announces-connect.trycloudflare.com`（`VITE_MARTIN_URL`） | `C:\gis\osm\logs\quicktunnel.log` | 2026-11-23 08:39 |
-| `GisMartin-OsrmTunnel` | Caddy `127.0.0.1:5080` | `https://authorities-programs-logging-sailing.trycloudflare.com`（`VITE_OSRM_URL`） | `C:\gis\osm\logs\osrmtunnel.log` | 2026-11-23 10:4x |
+| `GisMartin-QuickTunnel` | Martin `127.0.0.1:3000` | `https://puzzles-andrea-dance-allocated.trycloudflare.com`（`VITE_MARTIN_URL`） | `C:\gis\osm\logs\quicktunnel.log` | 2026-11-26 08:46 |
+| `GisMartin-OsrmTunnel` | Caddy `127.0.0.1:5080` | `https://grove-amazing-wanting-carrier.trycloudflare.com`（`VITE_OSRM_URL`） | `C:\gis\osm\logs\osrmtunnel.log` | 2026-11-26 08:46 |
 
 - 重啟步驟（每條各自）：`Start-ScheduledTask <名稱>` → `Select-String <日誌> 'trycloudflare.com' | Select -Last 1` 取新網址 → Pages Production 改對應變數（**兩個變數都要存在，別互相覆蓋**；結尾不加 `/`）→ Deployments「Retry deployment」
   - 2026-11-20 曾把 OSRM 網址誤填進 `VITE_MARTIN_URL` → 底圖空白、路徑規劃面板消失；驗證方式：抓正式站 `index-*.js` 確認兩個網址都在
