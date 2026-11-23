@@ -5,14 +5,19 @@
 
 ## 目前狀態（一句話）
 
-整條管線已在本機運作：PostGIS 有完整台灣資料，Martin 以 Windows 服務開機自動提供 MVT（9 層）。**前端已上線** https://gis-martin.pages.dev（Cloudflare Pages，GitHub `main` push 自動部署），功能：6 種地圖樣式、2D／3D（LOD1）、Maki POI 圖示、台北市公車即時動態（416 條路線）、**路徑規劃（自架 OSRM，開車／步行）**。**後端（Martin、OSRM）仍靠兩條 quick tunnel 暫時對外**（排程工作、網址每次重啟都會變）→ 需網域＋named tunnel 才能長期運作。
+整條管線已在本機運作：PostGIS 有完整台灣資料，Martin 以 Windows 服務開機自動提供 MVT（9 層）。**前端已上線** https://gis-martin.pages.dev（Cloudflare Pages，GitHub `main` push 自動部署），功能：6 種地圖樣式、2D／3D（LOD1）、Maki POI 圖示、台北市公車即時動態（416 條路線）、**路徑規劃（自架 OSRM，開車／步行，地點可輸入名稱搜尋）**。**後端（Martin、OSRM）靠兩條 quick tunnel 暫時對外，2026-11-23 起已停止 → 正式站目前底圖空白**；長期需網域＋named tunnel。
 
-### 2026-11-20 收工狀態（下次接續）
+### 2026-11-23 收工狀態（下次接續）
 
-- **雙北區域庫（`Tasks/7`，已完成表 #26）2026-11-23 已 fast-forward 併回 `main`**（本機；push 前見下方）
+- **`main` 本機比 `origin/main` 多 1 個 commit：`f61291b` 地點搜尋（#27），使用者決定先不 push**
+  - push 會觸發 Pages 部署：搜尋可直接用（索引隨前端部署），但 tunnel 已停 → 底圖空白、算路線失敗（Pages `VITE_OSRM_URL` 仍指向已停的網址，面板會出現）
+  - 建議 push 時一併重啟兩條 tunnel、更新 Pages 兩個變數（流程見下方）
+- 已 push 到 `origin/main`：`1c79d2c`（雙北區域庫併回＋進度）；`taipei-region-db` 分支已刪除（本機；遠端從未建立）
+- 2026-11-23 Pages 改變數後抓到的 bundle（`index-Cioiozkw.js`）仍是舊 tunnel 網址 → 部署未生效原因未查明（可能未完成、存到 Preview、或 Retry 了非 Production 部署），隨後 tunnel 已停，未再驗證
+- **雙北區域庫（`Tasks/7`，已完成表 #26）2026-11-23 已併回 `main` 並 push**
   - `osm_taipei`（227 MB）＋服務 `MartinTilesTaipei`（127.0.0.1:3002，開機自動）＋前端 `pnpm dev:taipei`（localhost:5174）；2026-11-23 瀏覽器確認：前端接 :3002，三峽 z16、雙北全景 z9.6 正常，桃園／基隆只剩跨區線段與縣市標註
   - 全台 PBF 更新後雙北庫要重做（dump／restore → 06 → 01 → 02，見 CLAUDE.md）；基隆不在範圍內（空白）
-- `main` 最新 commit：`e25e1e2`（多點路線規劃，`Tasks/6`）；已 push、Pages 自動部署（不需改變數），**正式站多點路線尚未實地驗證**
+- 正式站多點路線（`e25e1e2`）、地點搜尋（`f61291b`）**皆尚未在正式站實地驗證**
 - 前一版 `86b1d64`（OSRM Caddy 代理＋quick tunnel）已在正式站驗證：底圖正常、路徑規劃可算路線
 - Vite 開發伺服器不是服務：全台版 `pnpm dev`（:5173）、雙北版 `pnpm dev:taipei`（:5174）每次需手動啟動
 - **兩條 quick tunnel 皆為排程工作**（使用者登入時執行、72 小時自動停止、**登出／重開機就會停**；未設失敗自動重啟，因為重啟會換網址）
@@ -24,13 +29,14 @@
 
 - 重啟步驟（每條各自）：`Start-ScheduledTask <名稱>` → `Select-String <日誌> 'trycloudflare.com' | Select -Last 1` 取新網址 → Pages Production 改對應變數（**兩個變數都要存在，別互相覆蓋**；結尾不加 `/`）→ Deployments「Retry deployment」
   - 2026-11-20 曾把 OSRM 網址誤填進 `VITE_MARTIN_URL` → 底圖空白、路徑規劃面板消失；驗證方式：抓正式站 `index-*.js` 確認兩個網址都在
-- **2026-11-23 兩條 tunnel 皆已停止**（使用者要求，先專心開發；正式站目前無後端）。下次重啟網址會變，表中網址已失效
+- **2026-11-23 兩條 tunnel 皆已停止**（使用者要求，先專心開發；正式站目前無後端），`cloudflared` 程序也已全部結束。下次重啟網址會變，表中網址已失效
 - **`Stop-ScheduledTask` 不會結束 `cloudflared` 子程序**（2026-11-23 發現 11/20 的舊程序仍在跑）→ 停止後再 `Get-Process cloudflared | Stop-Process -Force`
 - 停止／移除：`Stop-ScheduledTask <名稱>`；`Unregister-ScheduledTask <名稱> -Confirm:$false`。Martin 那條停掉 → 底圖空白；OSRM 那條停掉 → 算路線失敗（其餘功能正常）；公車動態直接連 Data.Taipei，不受影響
 - OSRM 容器（Docker Desktop **必須在執行**；皆 `--restart unless-stopped`，同在 docker network `osrm`）：
   - `osrm-car` `127.0.0.1:5000`、`osrm-foot` `127.0.0.1:5001`（osrm-backend v6.0.0，MLD，資料 `C:\gis\osm\osrm\{car,foot}\`）
   - `osrm-proxy` `127.0.0.1:5080`（Caddy 2.8.4；設定原始檔 `osrm/Caddyfile` → 副本 `C:\gis\osm\osrm\Caddyfile`）
 - Claude in Chrome：連著兩個瀏覽器，**本機是「Browser 2」**（Browser 1 不在這台電腦，開不了 localhost、看不到 Cloudflare 登入）
+- 地點搜尋索引在 `web/public/search/`（20 MB，已 commit）；**重匯 OSM 後要重跑 `07_search_export.sql` → `pnpm search:build`**（見 CLAUDE.md）
 - 起始畫面：三峽 121.37621, 24.93873, z16（`MapView.tsx` 的 `INITIAL_CENTER`）
 
 ## 下次進來先做
@@ -78,6 +84,14 @@ Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不
 | 25 | 多點路線（`Tasks/6`，參考 Google 地圖） | A／B／C… 地點清單（最多 10）、拖曳圓點或 Alt+↑↓ 排序、⊕ 新增目的地、反轉順序、每列 ×；欄位顯示 OSRM `/nearest` 道路名稱（無名顯示座標）；地圖標記字母與清單一致；新增 `routing/waypoints.ts` 純函式；vitest 174 項、typecheck、build 通過，本機瀏覽器驗證。差異：欄位不能輸入地址搜尋（#27 已改為可輸入地點名稱） | web/README.md、`Tasks/6-參考Google最短路徑.md` | web/README.md、`Question/1-最短路徑.md` |
 | 26 | 雙北區域庫 `osm_taipei`（`Tasks/7`） | 由 `osm_taiwan` `pg_dump -Fc`→`pg_restore` 複製，`06_clip_region.sql` 刪除與「臺北市 1293250 ∪ 新北市 1527220 外擴 0.005°」不相交的 feature（保留完整幾何；`land*` 不裁），再跑 01→02。DB 227 MB（全台 887 MB）。`03_verify` 除全台縣市／鄉鎮／村里數量門檻外皆通過。第二個 Martin 服務 `MartinTilesTaipei`（127.0.0.1:3002，`config.taipei.yaml`；安裝腳本加 `-ServiceId/-Database/-Port`）。前端 `pnpm dev:taipei` → localhost:5174（`.env.taipei.local`）。基隆被新北包圍但不在範圍內，顯示為空白 | `martin/06_clip_region.sql` |
 | 27 | 地點搜尋（`Tasks/6` 待辦：欄位輸入地點） | 採**靜態索引**（不需後端，正式站由 Pages 提供）：`martin/07_search_export.sql` 匯出 44.9 萬筆（道路含巷弄 17.3 萬、POI 17.5 萬、建物 5.7 萬、土地使用 2.7 萬、行政區 8,169、河川／水域 7,363），20 秒 → `pnpm search:build` 依前兩字分 512 片（共 20.3 MB，單片最大 258 KB）。路徑規劃欄位改為 combobox：台／臺、全形半形互通，`101` 可找到臺北101，依相符程度＋類型＋距地圖中心排序，選取後地圖移到該點。**無門牌地址**（OSM 稀疏、未匯入）。vitest 213 項、typecheck 通過，本機瀏覽器驗證（台北101 → 台北車站路線） | web/README.md |
+
+### 2026-11-23 工作紀錄
+
+- Martin quick tunnel 08:39 到期停止（正式站底圖空白）→ 兩條 tunnel 重啟取得新網址、使用者改 Pages 變數 → 驗證正式站 bundle 仍為舊網址（未生效）→ 使用者決定兩條 tunnel 全部停止，先開發
+  - 發現 `Stop-ScheduledTask` 不會結束 `cloudflared`，手動結束 4 個程序（含 11/20 的舊程序）
+- 雙北區域庫：瀏覽器確認（:5174）、typecheck＋vitest 174 項 → fast-forward 併回 `main`、push、刪分支
+- 地點搜尋（#27）：評估後端方案（靜態索引／FastAPI＋pg_trgm／Photon）→ 使用者選**靜態索引**；`07_search_export.sql`＋`scripts/build-search-index.ts`＋`PlaceInput` combobox；瀏覽器修正兩個問題（點欄位後打字接在舊值後、`101` 找不到臺北101 排前面）
+- commits：`61bf9a1`、`596f37c`、`1c79d2c`（已 push）、`f61291b`（**未 push**）；vitest 213 項、typecheck、build 通過
 
 ### 2026-11-20 工作紀錄
 
