@@ -24,6 +24,8 @@
 
 - 重啟步驟（每條各自）：`Start-ScheduledTask <名稱>` → `Select-String <日誌> 'trycloudflare.com' | Select -Last 1` 取新網址 → Pages Production 改對應變數（**兩個變數都要存在，別互相覆蓋**；結尾不加 `/`）→ Deployments「Retry deployment」
   - 2026-11-20 曾把 OSRM 網址誤填進 `VITE_MARTIN_URL` → 底圖空白、路徑規劃面板消失；驗證方式：抓正式站 `index-*.js` 確認兩個網址都在
+- **2026-11-23 兩條 tunnel 皆已停止**（使用者要求，先專心開發；正式站目前無後端）。下次重啟網址會變，表中網址已失效
+- **`Stop-ScheduledTask` 不會結束 `cloudflared` 子程序**（2026-11-23 發現 11/20 的舊程序仍在跑）→ 停止後再 `Get-Process cloudflared | Stop-Process -Force`
 - 停止／移除：`Stop-ScheduledTask <名稱>`；`Unregister-ScheduledTask <名稱> -Confirm:$false`。Martin 那條停掉 → 底圖空白；OSRM 那條停掉 → 算路線失敗（其餘功能正常）；公車動態直接連 Data.Taipei，不受影響
 - OSRM 容器（Docker Desktop **必須在執行**；皆 `--restart unless-stopped`，同在 docker network `osrm`）：
   - `osrm-car` `127.0.0.1:5000`、`osrm-foot` `127.0.0.1:5001`（osrm-backend v6.0.0，MLD，資料 `C:\gis\osm\osrm\{car,foot}\`）
