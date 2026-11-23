@@ -8,6 +8,7 @@ import {
   moveWaypoint,
   removeWaypoint,
   setWaypointName,
+  setWaypointPlace,
   setWaypointPoint,
   waypointLetter,
   type Waypoint,
@@ -96,5 +97,17 @@ describe('filledPoints / waypointLetter', () => {
 
   it('letters rows A, B, C…', () => {
     expect([0, 1, 9].map(waypointLetter)).toEqual(['A', 'B', 'J']);
+  });
+});
+
+describe('setWaypointPlace', () => {
+  it('sets point and place name together so no road lookup is needed', () => {
+    const list = [wp('a', null), wp('b', B, '舊名')];
+    expect(setWaypointPlace(list, 1, A, '台北101')).toEqual([wp('a', null), wp('b', A, '台北101')]);
+  });
+
+  it('ignores an out-of-range row', () => {
+    const list = [wp('a', null), wp('b', null)];
+    expect(setWaypointPlace(list, 5, A, 'x')).toEqual(list);
   });
 });

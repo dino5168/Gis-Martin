@@ -8,6 +8,7 @@ import {
   moveWaypoint,
   removeWaypoint,
   setWaypointName,
+  setWaypointPlace,
   setWaypointPoint,
   type Waypoint,
 } from './waypoints';
@@ -28,6 +29,8 @@ export interface RoutePlanner {
   picking: boolean;
   setActive: (active: boolean) => void;
   pick: (clicked: LngLat) => void;
+  /** Sets a row from a place search result. */
+  place: (index: number, point: LngLat, name: string) => void;
   /** Selects a row so the next map click (re)sets it. */
   selectRow: (index: number) => void;
   addStop: () => void;
@@ -121,6 +124,15 @@ export function useRoutePlanner(osrmUrl: string | null): RoutePlanner {
     [activeIndex, waypoints],
   );
 
+  const place = useCallback(
+    (index: number, point: LngLat, name: string) => {
+      const next = setWaypointPlace(waypoints, index, point, name);
+      setWaypoints(next);
+      setActiveIndex(firstEmptyIndex(next));
+    },
+    [waypoints],
+  );
+
   // 增刪排序後，選取列改為第一個空白列（原本選的列可能已移位或刪除）
   const update = useCallback((next: readonly Waypoint[]) => {
     setWaypoints(next);
@@ -144,6 +156,7 @@ export function useRoutePlanner(osrmUrl: string | null): RoutePlanner {
     picking: active && activeIndex !== null,
     setActive,
     pick,
+    place,
     selectRow: setActiveIndex,
     addStop,
     removeStop,

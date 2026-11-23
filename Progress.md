@@ -1,6 +1,6 @@
 # Progress — 台灣 OSM 向量圖磚（Gis-Martin）
 
-> 最後更新：2026-11-20　｜　專案說明與注意事項見 [CLAUDE.md](CLAUDE.md)
+> 最後更新：2026-11-23　｜　專案說明與注意事項見 [CLAUDE.md](CLAUDE.md)
 > 參考設計圖：`images/Margin.png`（OSM PBF → osm2pgsql → PostGIS → Martin → MapLibre GL JS → React GIS）
 
 ## 目前狀態（一句話）
@@ -75,8 +75,9 @@ Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不
 | 22 | POI 改用 Maki 圖示（`Tasks/4`） | `@mapbox/maki` 8.2.0（CC0，可商用）；204 個 `class/subclass` → 104 個圖示、9 分組配色＋大類預設圖示；**修正 MapLibre 6 `styleimagemissing` 無法補當次請求圖片的問題 → 改用 `setMissingStyleImageResolver()`**（原本首批圖磚會缺圖示與道路名稱） | web/README.md |
 | 23 | 台北市公車動態（`Tasks/Router/1-串接API.md`） | 前端直接輪詢 Data.Taipei `GetBusData.gz`（CORS `*`、免金鑰、30 秒、`DecompressionStream` 解壓、WGS84）；去／返程配色＋依方位角旋轉的方向箭頭；路線下拉選單 416 條（`GetRoute.gz`，**`RouteID`＝`pathAttributeId`**），選路線自動縮放；圖層關閉或背景分頁停止輪詢 | web/README.md |
 | 24 | 路徑規劃（`Question/1-最短路徑.md`） | 評估 pgRouting（現有 `roads` 未在路口切段、無 node id／通行 tags）後改採**自架 OSRM 6.0（Docker，MLD）**：car／foot 建置共約 4 分鐘、執行時約 1.7 GB；開車結果與 OSRM 官方 demo 一致，查詢 4–12 ms。前端側欄「路徑規劃」：地圖點選起訖、開車／步行、對調、清除，路線疊在 GeoJSON source；`VITE_OSRM_URL` 選用（dev 經 Vite proxy）；vitest 156 項通過、瀏覽器驗證。正式站經 Caddy＋quick tunnel 開放（長期仍需 named tunnel） |
-| 25 | 多點路線（`Tasks/6`，參考 Google 地圖） | A／B／C… 地點清單（最多 10）、拖曳圓點或 Alt+↑↓ 排序、⊕ 新增目的地、反轉順序、每列 ×；欄位顯示 OSRM `/nearest` 道路名稱（無名顯示座標）；地圖標記字母與清單一致；新增 `routing/waypoints.ts` 純函式；vitest 174 項、typecheck、build 通過，本機瀏覽器驗證。差異：欄位不能輸入地址搜尋（需地理編碼，列待辦） | web/README.md、`Tasks/6-參考Google最短路徑.md` | web/README.md、`Question/1-最短路徑.md` |
+| 25 | 多點路線（`Tasks/6`，參考 Google 地圖） | A／B／C… 地點清單（最多 10）、拖曳圓點或 Alt+↑↓ 排序、⊕ 新增目的地、反轉順序、每列 ×；欄位顯示 OSRM `/nearest` 道路名稱（無名顯示座標）；地圖標記字母與清單一致；新增 `routing/waypoints.ts` 純函式；vitest 174 項、typecheck、build 通過，本機瀏覽器驗證。差異：欄位不能輸入地址搜尋（#27 已改為可輸入地點名稱） | web/README.md、`Tasks/6-參考Google最短路徑.md` | web/README.md、`Question/1-最短路徑.md` |
 | 26 | 雙北區域庫 `osm_taipei`（`Tasks/7`） | 由 `osm_taiwan` `pg_dump -Fc`→`pg_restore` 複製，`06_clip_region.sql` 刪除與「臺北市 1293250 ∪ 新北市 1527220 外擴 0.005°」不相交的 feature（保留完整幾何；`land*` 不裁），再跑 01→02。DB 227 MB（全台 887 MB）。`03_verify` 除全台縣市／鄉鎮／村里數量門檻外皆通過。第二個 Martin 服務 `MartinTilesTaipei`（127.0.0.1:3002，`config.taipei.yaml`；安裝腳本加 `-ServiceId/-Database/-Port`）。前端 `pnpm dev:taipei` → localhost:5174（`.env.taipei.local`）。基隆被新北包圍但不在範圍內，顯示為空白 | `martin/06_clip_region.sql` |
+| 27 | 地點搜尋（`Tasks/6` 待辦：欄位輸入地點） | 採**靜態索引**（不需後端，正式站由 Pages 提供）：`martin/07_search_export.sql` 匯出 44.9 萬筆（道路含巷弄 17.3 萬、POI 17.5 萬、建物 5.7 萬、土地使用 2.7 萬、行政區 8,169、河川／水域 7,363），20 秒 → `pnpm search:build` 依前兩字分 512 片（共 20.3 MB，單片最大 258 KB）。路徑規劃欄位改為 combobox：台／臺、全形半形互通，`101` 可找到臺北101，依相符程度＋類型＋距地圖中心排序，選取後地圖移到該點。**無門牌地址**（OSM 稀疏、未匯入）。vitest 213 項、typecheck 通過，本機瀏覽器驗證（台北101 → 台北車站路線） | web/README.md |
 
 ### 2026-11-20 工作紀錄
 

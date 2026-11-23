@@ -12,8 +12,10 @@ import type { AppConfig } from './config';
 import { MapView, type MapFocus, type SelectedFeature, type ViewState } from './map/MapView';
 import { buildStyle, paletteOf, type LayerGroupId, type ThemeId } from './map/style';
 import { browserStorage, loadTheme, saveTheme } from './map/themeStorage';
-import { routeBounds, routeToGeoJSON } from './routing/osrm';
+import { routeBounds, routeToGeoJSON, type LngLat } from './routing/osrm';
 import { useRoutePlanner } from './routing/useRoutePlanner';
+import { createPlaceSearch } from './search/placeSearch';
+import type { RankedPlace } from './search/searchIndex';
 
 interface AppProps {
   config: AppConfig;
@@ -68,6 +70,25 @@ export function App({ config }: AppProps) {
     () => routeToGeoJSON(planner.waypoints, planner.route),
     [planner.waypoints, planner.route],
   );
+  // 地點搜尋：索引與 build 一起部署在同源 /search/，不需後端
+  const placeSearch = useMemo(() => createPlaceSearch(import.meta.env.BASE_URL), []);
+  // 地圖中心放 ref：拖曳地圖時不必重建 search 函式（否則每次移動都重 render 面板）
+  const centerRef = useRef<LngLat>([121.5, 25.05]);
+  if (view) centerRef.current = [view.lng, view.lat];
+  const searchPlaces = useCallback(
+    (query: string, signal: AbortSignal) => placeSearch.search(query, centerRef.current, signal),
+    [placeSearch],
+  );
+  const { place: placeStop } = planner;
+  const placeFromSearch = useCallback(
+    (index: number, p: RankedPlace) => {
+      placeStop(index, [p.lng, p.lat], p.name);
+      // 只有一個地點時不會有路線縮放 → 先移到該地點；有路線後由下方的 route effect 縮放到整條路線
+      setFocus({ bounds: [[p.lng, p.lat], [p.lng, p.lat]] });
+    },
+    [placeStop],
+  );
+
   // 新路線算出來時縮放到整條路線（起訖可能一個在畫面外）
   useEffect(() => {
     if (planner.route) setFocus({ bounds: routeBounds(planner.route) });
@@ -101,7 +122,7 @@ export function App({ config }: AppProps) {
         </header>
         <StyleSwitcher theme={theme} onChange={changeTheme} />
         <ViewModeToggle threeD={threeD} buildingsHidden={hiddenGroups.has('buildings')} onChange={setThreeD} />
-        {config.osrmUrl && <RoutePanel planner={planner} />}
+        {config.osrmUrl && <RoutePanel planner={planner} search={searchPlaces} onPlace={placeFromSearch} />}
         <LayerPanel hiddenGroups={hiddenGroups} palette={paletteOf(theme)} onToggle={toggleGroup} />
         {busesOn && (
           <BusStatus

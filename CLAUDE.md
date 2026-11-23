@@ -39,7 +39,7 @@ Lua 同理：改 `D:\…\osm2pgsql\taiwan.lua` → `Copy-Item` 到 `C:\gis\osm\t
   Get-Content C:\gis\osm\.env -Encoding UTF8 | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item -Path "Env:$($k.Trim())" -Value $v.Trim() }
   $env:PGPASSWORD = $env:OSM_IMPORT_PASSWORD   # 用完 Remove-Item Env:PGPASSWORD
   ```
-- SQL 執行順序：`01_post_import.sql` → （僅更新海岸線時）`05_land.sql` → `02_tile_functions.sql` → `03_verify.sql`（測試）→ `04_benchmark.sql`（大小／時間基準）。
+- SQL 執行順序：`01_post_import.sql` → （僅更新海岸線時）`05_land.sql` → `02_tile_functions.sql` → `03_verify.sql`（測試）→ `04_benchmark.sql`（大小／時間基準）→ `07_search_export.sql`（地點搜尋索引，見下方前端段）。
   - osm2pgsql 重匯會 DROP 原表：重匯後必須重跑 01、02。
   - `05_land.sql` 需先以 shp2pgsql 載入 `land_polygons_raw`；`land*` 表不受重匯影響。
   - `tile_land` 是 SQL function，建立時會檢查 `land*` 表存在 → 05 必須早於 02。
@@ -70,7 +70,8 @@ Get-Content C:\ProgramData\MartinTiles\logs\MartinTiles.out.log -Tail 30
 **Windows / PowerShell 5.1**
 - `Get-Content` 讀 UTF-8 檔一定加 `-Encoding UTF8`（預設 cp950，中文註解會吃掉下一行）。
 - `.ps1` 腳本保持**純 ASCII**（無 BOM 的 .ps1 以 cp950 解析）。
-- `psql -f` 含中文的 SQL 前設 `$env:PGCLIENTENCODING = 'UTF8'`。
+- `psql -f` 含中文的 SQL 前設 `$env:PGCLIENTENCODING = 'UTF8'`。`psql -c` 不能帶中文（PowerShell 以 cp950 傳參數 → invalid byte sequence），寫成 UTF-8 的 `.sql` 用 `-f`。
+- `psql -o` 寫檔會連命令狀態（`CREATE TABLE`、`INSERT 0 n`）一起寫入 → 匯出資料的 SQL 開頭加 `\set QUIET on`。
 - 原生程式間的大量管線（shp2pgsql | psql）用 `cmd /c "... | ..."`，PS 管線會轉碼且極慢。
 - `$ErrorActionPreference='Stop'` 時原生程式寫 stderr（如 psql WARNING）會變成終止錯誤。
 - PS 5.1 呼叫原生程式會丟掉空字串參數 `''`。
@@ -95,6 +96,7 @@ Get-Content C:\ProgramData\MartinTiles\logs\MartinTiles.out.log -Tail 30
 - 行政區名稱標註用 `boundary_labels` 代表點（`boundaries` 層內的 Point），不可掛在面上，否則多島縣市每塊島重複標註。
 - POI 圖示：Maki（CC0）SVG，對照表 `style.ts` 的 `POI_MAKI`（`class/subclass` → [圖示, 分組]）＋`POI_CLASS_MAKI`（大類預設）；分組決定圓底顏色（`POI_GROUP_COLOR`）。圖示由 `map.setMissingStyleImageResolver()` 依需求非同步產生——**MapLibre 6 的 `styleimagemissing` listener 無法補上當次請求的圖片**，用它會讓首批圖磚缺圖。圖示 id 含分組與主題（`maki-lodging-tourism-dark`）。增減圖示時 `makiGlyphs.ts` 的 `?raw` import 要同步（`Record<MakiName,…>` 型別與測試會抓漏）。
 - 公車動態：前端直接輪詢 Data.Taipei `blobbus/GetBusData.gz`（CORS `*`、gzip 需 `DecompressionStream` 解壓、WGS84），不經 Martin／PostGIS；路線清單 `GetRoute.gz`，**`BusData.RouteID` ＝ `GetRoute.pathAttributeId`（不是 `Id`）**；位置以 GeoJSON source 放在 `buildStyle({ buses })` 內，**不要在 style 外 `setData`**（會被下一次 setStyle diff 蓋回空資料）。
+- 地點搜尋：**靜態索引，無後端**。`psql -At -f 07_search_export.sql -o C:\gis\osm\search\places.ndjson`（約 20 秒，45 萬筆）→ `web/` 下 `pnpm search:build C:\gis\osm\search\places.ndjson` → commit `web/public/search/`（約 20 MB）。正規化／分片／key 規則在 `src/search/searchIndex.ts`，產生腳本直接 import 同一檔（Node 22 type stripping，**該檔不可 import 其他模組**）。重匯 OSM 後要重做。
 - 路徑規劃：前端呼叫自架 OSRM（Docker 容器 `osrm-car`:5000／`osrm-foot`:5001，資料 `C:\gis\osm\osrm\{car,foot}\`，`--restart unless-stopped`，Docker Desktop 須在執行）。URL 慣例 `{VITE_OSRM_URL}/{driving|foot}/route/v1/...`，dev 由 Vite proxy `/osrm/*` 轉發；`VITE_OSRM_URL` 未設定則隱藏面板。路線放 `buildStyle({ route })`（同公車，不可在 style 外 `setData`）。更新 PBF 後 OSRM 資料要重建（指令見 `Question/1-最短路徑.md`）。
 - 地圖樣式（主題）只換 `style.ts` 的 `Palette`，圖層結構共用；主題、圖層開關、3D 都烘進 `buildStyle()` 的結果，MapView 以 `setStyle(style, { diff: true })` 套用（不要再對個別圖層 `setLayoutProperty`，下一次 setStyle 會蓋掉）。OpenMapTiles 系列 style JSON（OSM Bright 等）與本專案 schema 不相容，不能直接載入。
 - 開發模式 `window.__map` 是 MapLibre 實例（production 不含）。Chrome 擴充截圖常逾時 → 用 `window.__map` 查詢或讀 canvas 像素驗證。

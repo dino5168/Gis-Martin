@@ -565,3 +565,68 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* 地點欄位（可輸入搜尋）＋結果清單 */
+.place-input {
+  position: relative;
+  min-width: 0;
+}
+
+.place-input .stop-field {
+  width: 100%;
+  cursor: text;
+}
+
+.place-input .stop-field::placeholder {
+  color: var(--text-muted);
+}
+
+.place-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 10;
+  max-height: 320px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.place-results li {
+  display: grid;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.place-results li.active {
+  background: var(--surface);
+}
+
+.place-results .place-note {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  cursor: default;
+}
+
+.place-name {
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-meta {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

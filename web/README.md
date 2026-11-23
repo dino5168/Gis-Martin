@@ -35,7 +35,8 @@ pnpm dev                            # http://localhost:5173
 | `src/map/featureInfo.ts` | 點選要素的屬性中文化與排序 |
 | `src/map/MapView.tsx` | 地圖元件（建立一次；主題、圖層開關、3D 都烘進 style，以 `setStyle(style, { diff: true })` 套用） |
 | `src/map/worker.ts` | 指定 MapLibre worker 網址（見下） |
-| `src/components/` | 側欄：圖層開關、要素資訊、公車動態、路徑規劃 |
+| `src/search/` | 地點搜尋：靜態索引的正規化／分片／排序（`searchIndex.ts`，與 `scripts/build-search-index.ts` 共用）、下載與快取（`placeSearch.ts`）、類型中文（`placeType.ts`） |
+| `src/components/` | 側欄：圖層開關、要素資訊、公車動態、路徑規劃（地點欄位 `PlaceInput.tsx`） |
 
 ## 注意事項
 
@@ -60,6 +61,12 @@ pnpm dev                            # http://localhost:5173
   - 地圖點擊填入**選取中的列**（`MapView` 的 `onPick`，游標為十字）：預設依序填第一個空白列；全部填滿後地圖點擊恢復查看要素，點某列欄位可重新在地圖上選該點。
   - 排序：拖曳左側圓點（HTML5 drag-and-drop），鍵盤 Alt+↑／↓；另有「反轉順序」、每列 ×（剩兩列時改為清除該點）、「清除」。
   - 欄位文字：選點後以 OSRM `/nearest` 查最近道路名稱，無名道路顯示座標（緯度, 經度）。地圖標記字母與清單同列（A、B、C…）；目的地實心、其餘空心。
+  - **地點搜尋**（`Tasks/6` 待辦）：欄位可直接輸入名稱（POI、有名稱建物、路名含巷弄、行政區到村里、河川、水域、土地使用），↑↓／Enter／Esc 操作，選取後地圖移到該點。**沒有後端**：`martin/07_search_export.sql` 匯出 ndjson → `pnpm search:build <ndjson>` 產生 `public/search/`（`manifest.json`＋`<版本雜湊>/<0–511>.json`），隨前端一起部署到 Pages。
+    - 比對前正規化（NFKC、小寫、去空白標點、**台→臺**）；依前兩字 FNV-1a 分 512 片，查詢只下載一片（平均約 40 KB，最大 258 KB）。至少兩個字。
+    - 名稱開頭是縣市／鄉鎮市區名時，另以去掉前綴的 key 建索引（`臺北101` 也能用 `101` 找到）；前綴清單放在 manifest，排序與建索引用同一套 key。
+    - 排序：完全相符 < 開頭相符 < 包含（`searchKeys`），再加類型權重（縣市、車站優先，公車站牌最後）與距地圖中心的 log 距離。
+    - **只能比對名稱，沒有門牌地址**（Lua 未匯入 `addr:*`，台灣 OSM 門牌稀疏；門牌需內政部 TGOS 授權資料）。巷弄名稱（`中正路100巷`）可當近似。
+    - 資料更新（重匯 OSM）後要重跑 07 → `search:build` 並 commit `public/search/`；版本目錄名取自內容雜湊，舊目錄自動刪除，`_headers` 讓分片永久快取、manifest 不快取。
   - 至少兩個點才算路線，空白列略過；任一點位、順序或交通方式改變就重算（名稱查回來不重算）。
   - 請求 `{VITE_OSRM_URL}/{driving|foot}/route/v1/{profile}/{lon,lat;lon,lat}?overview=full&geometries=geojson`：每個 profile 是一個 osrm-routed，以路徑前綴區分。開發時 `vite.config.ts` 的 proxy 把 `/osrm/driving` → `127.0.0.1:5000`、`/osrm/foot` → `127.0.0.1:5001`（本機 Docker 容器 `osrm-car`／`osrm-foot`，建置方式見 `Question/1-最短路徑.md`）。
   - **`VITE_OSRM_URL` 未設定時不顯示路徑規劃**；正式站（Cloudflare Pages）目前未設定，待 OSRM 經 named tunnel 對外後再加。

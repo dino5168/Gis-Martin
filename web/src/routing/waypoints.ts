@@ -48,6 +48,22 @@ export function setWaypointPoint(list: readonly Waypoint[], index: number, point
 }
 
 /**
+ * Sets a stop from a search result; its place name replaces the nearest-road lookup.
+ *
+ * Args:
+ *   list: Current stops.
+ *   index: Row to change.
+ *   point: Place location (EPSG:4326).
+ *   name: Place name shown in the field.
+ *
+ * Returns:
+ *   New list (unchanged if `index` is out of range).
+ */
+export function setWaypointPlace(list: readonly Waypoint[], index: number, point: LngLat, name: string): Waypoint[] {
+  return list.map((w, i) => (i === index ? { id: w.id, point, name } : w));
+}
+
+/**
  * Stores the looked-up road name, unless the stop moved since the lookup started.
  *
  * Args:

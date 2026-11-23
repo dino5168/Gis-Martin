@@ -1,31 +1,48 @@
 import { useState, type DragEvent, type KeyboardEvent } from 'react';
+import type { Result } from '../result';
 import { formatDistance, formatDuration, ROUTE_PROFILES } from '../routing/osrm';
 import type { RoutePlanner } from '../routing/useRoutePlanner';
 import { MAX_WAYPOINTS, waypointLetter, type Waypoint } from '../routing/waypoints';
+import type { RankedPlace } from '../search/searchIndex';
+import { PlaceInput } from './PlaceInput';
 
 interface RoutePanelProps {
   planner: RoutePlanner;
+  /** Place name search (static index); results near the map center rank first. */
+  search: (query: string, signal: AbortSignal) => Promise<Result<RankedPlace[]>>;
+  /** Fills a row from a search result. */
+  onPlace: (index: number, place: RankedPlace) => void;
 }
 
 /**
- * Text shown in a stop's field.
+ * Text shown in a set stop's field.
  *
  * Args:
  *   w: The stop.
+ *
+ * Returns:
+ *   Place or road name, coordinates, the lookup state, or '' for an empty row.
+ */
+function fieldText(w: Waypoint): string {
+  if (!w.point) return '';
+  if (w.name === undefined) return '查詢道路名稱…';
+  // 無名道路（巷弄、產業道路）退回顯示座標（EPSG:4326，緯度在前較符合一般習慣）
+  return w.name || `${w.point[1].toFixed(5)}, ${w.point[0].toFixed(5)}`;
+}
+
+/**
+ * Placeholder of an empty stop field.
+ *
+ * Args:
  *   index: Its row.
  *   count: Number of rows.
  *   selected: Whether the next map click fills this row.
  *
  * Returns:
- *   Road name, coordinates, lookup state or a prompt.
+ *   Prompt text.
  */
-function fieldText(w: Waypoint, index: number, count: number, selected: boolean): string {
-  if (w.point) {
-    if (w.name === undefined) return '查詢道路名稱…';
-    // 無名道路（巷弄、產業道路）退回顯示座標（EPSG:4326，緯度在前較符合一般習慣）
-    return w.name || `${w.point[1].toFixed(5)}, ${w.point[0].toFixed(5)}`;
-  }
-  if (selected) return '請在地圖上點選';
+function placeholderOf(index: number, count: number, selected: boolean): string {
+  if (selected) return '輸入地點，或在地圖上點選';
   return index === 0 ? '選擇起點' : index === count - 1 ? '選擇目的地' : '選擇中途點';
 }
 
@@ -42,8 +59,8 @@ function hintOf(planner: RoutePlanner): string {
   const { route, error, loading, activeIndex, waypoints } = planner;
   if (error) return `⚠ ${error}`;
   if (loading) return '計算路線中…';
-  if (activeIndex !== null) return `在地圖上點選 ${waypointLetter(activeIndex)} 點`;
-  if (route) return '點選欄位可在地圖上重新選點；拖曳左側圓點可重新排序';
+  if (activeIndex !== null) return `輸入地點名稱，或在地圖上點選 ${waypointLetter(activeIndex)} 點`;
+  if (route) return '點選欄位可重新輸入或在地圖上選點；拖曳左側圓點可重新排序';
   return waypoints.filter((w) => w.point).length < 2 ? '至少需要兩個地點' : '';
 }
 
@@ -80,7 +97,7 @@ function StopIcon({ letter, isLast }: { letter: string; isLast: boolean }) {
  * Returns:
  *   The route planning panel.
  */
-export function RoutePanel({ planner }: RoutePanelProps) {
+export function RoutePanel({ planner, search, onPlace }: RoutePanelProps) {
   const { active, waypoints, activeIndex, profile, route } = planner;
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
@@ -162,15 +179,15 @@ export function RoutePanel({ planner }: RoutePanelProps) {
                   >
                     <StopIcon letter={waypointLetter(i)} isLast={i === count - 1} />
                   </button>
-                  <button
-                    type="button"
-                    className={`stop-field${selected ? ' selected' : ''}${w.point ? '' : ' empty'}`}
-                    aria-pressed={selected}
-                    onClick={() => planner.selectRow(i)}
-                    title={w.point ? '點選後在地圖上重新選點' : '點選後在地圖上選點'}
-                  >
-                    {fieldText(w, i, count, selected)}
-                  </button>
+                  <PlaceInput
+                    value={fieldText(w)}
+                    placeholder={placeholderOf(i, count, selected)}
+                    selected={selected}
+                    label={`${waypointLetter(i)} 點`}
+                    search={search}
+                    onActivate={() => planner.selectRow(i)}
+                    onPlace={(place) => onPlace(i, place)}
+                  />
                   <button
                     type="button"
                     className="stop-remove"
