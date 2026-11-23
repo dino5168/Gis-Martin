@@ -9,8 +9,8 @@
 
 ### 2026-11-20 收工狀態（下次接續）
 
-- **雙北區域庫（`Tasks/7`，已完成表 #26）在分支 `taipei-region-db`（commit `14d2060`），尚未併回 `main`、未 push**；併回：`git switch main; git merge --ff-only taipei-region-db`
-  - `osm_taipei`（227 MB）＋服務 `MartinTilesTaipei`（127.0.0.1:3002，開機自動）＋前端 `pnpm dev:taipei`（localhost:5174）；瀏覽器畫面尚未肉眼確認
+- **雙北區域庫（`Tasks/7`，已完成表 #26）2026-11-23 已 fast-forward 併回 `main`**（本機；push 前見下方）
+  - `osm_taipei`（227 MB）＋服務 `MartinTilesTaipei`（127.0.0.1:3002，開機自動）＋前端 `pnpm dev:taipei`（localhost:5174）；2026-11-23 瀏覽器確認：前端接 :3002，三峽 z16、雙北全景 z9.6 正常，桃園／基隆只剩跨區線段與縣市標註
   - 全台 PBF 更新後雙北庫要重做（dump／restore → 06 → 01 → 02，見 CLAUDE.md）；基隆不在範圍內（空白）
 - `main` 最新 commit：`e25e1e2`（多點路線規劃，`Tasks/6`）；已 push、Pages 自動部署（不需改變數），**正式站多點路線尚未實地驗證**
 - 前一版 `86b1d64`（OSRM Caddy 代理＋quick tunnel）已在正式站驗證：底圖正常、路徑規劃可算路線
