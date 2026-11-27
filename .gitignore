@@ -27,3 +27,6 @@ Desktop.ini
 
 # 外部原始資料（Shapefile 等），不納入版控
 Data/
+
+# Knowledge-base site build output (deployed by GitHub Actions in the public repo)
+知識庫/WebSite/
