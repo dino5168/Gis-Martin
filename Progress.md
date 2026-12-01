@@ -1,11 +1,11 @@
 # Progress — 台灣 OSM 向量圖磚（Gis-Martin）
 
-> 最後更新：2026-11-23　｜　專案說明與注意事項見 [CLAUDE.md](CLAUDE.md)
+> 最後更新：2026-11-27　｜　專案說明與注意事項見 [CLAUDE.md](CLAUDE.md)
 > 參考設計圖：`images/Margin.png`（OSM PBF → osm2pgsql → PostGIS → Martin → MapLibre GL JS → React GIS）
 
 ## 目前狀態（一句話）
 
-整條管線已在本機運作：PostGIS 有完整台灣資料，Martin 以 Windows 服務開機自動提供 MVT（9 層）。**前端已上線** https://gis-martin.pages.dev（Cloudflare Pages，GitHub `main` push 自動部署），功能：6 種地圖樣式、2D／3D（LOD1）、Maki POI 圖示、台北市公車即時動態（416 條路線）、**路徑規劃（自架 OSRM，開車／步行，地點可輸入名稱搜尋）**。**後端（Martin、OSRM）靠兩條 quick tunnel 暫時對外，2026-11-23 起已停止 → 正式站目前底圖空白**；長期需網域＋named tunnel。
+整條管線已在本機運作：PostGIS 有完整台灣資料，Martin 以 Windows 服務開機自動提供 MVT（9 層）。**前端已上線** https://gis-martin.pages.dev（Cloudflare Pages，GitHub `main` push 自動部署），功能：6 種地圖樣式、2D／3D（LOD1）、Maki POI 圖示、台北市公車即時動態（416 條路線）、**路徑規劃（自架 OSRM，開車／步行，地點可輸入名稱搜尋）**。**後端（Martin、OSRM）靠兩條 quick tunnel 暫時對外，2026-11-27 重啟，約 11-30 08:05 到期（之後未確認，可能已停 → 正式站底圖空白）**；長期需網域＋named tunnel。
 
 ### 2026-11-23 收工狀態（下次接續）
 
@@ -24,12 +24,13 @@
 
 | 排程工作 | 轉到 | 目前網址（Pages 變數） | 日誌 | 約略到期 |
 |---|---|---|---|---|
-| `GisMartin-QuickTunnel` | Martin `127.0.0.1:3000` | `https://puzzles-andrea-dance-allocated.trycloudflare.com`（`VITE_MARTIN_URL`） | `C:\gis\osm\logs\quicktunnel.log` | 2026-11-26 08:46 |
-| `GisMartin-OsrmTunnel` | Caddy `127.0.0.1:5080` | `https://grove-amazing-wanting-carrier.trycloudflare.com`（`VITE_OSRM_URL`） | `C:\gis\osm\logs\osrmtunnel.log` | 2026-11-26 08:46 |
+| `GisMartin-QuickTunnel` | Martin `127.0.0.1:3000` | `https://southeast-cartoons-stick-functional.trycloudflare.com`（`VITE_MARTIN_URL`） | `C:\gis\osm\logs\quicktunnel.log` | 2026-11-30 08:05 |
+| `GisMartin-OsrmTunnel` | Caddy `127.0.0.1:5080` | `https://organized-fragrance-pork-before.trycloudflare.com`（`VITE_OSRM_URL`） | `C:\gis\osm\logs\osrmtunnel.log` | 2026-11-30 08:05 |
 
 - 重啟步驟（每條各自）：`Start-ScheduledTask <名稱>` → `Select-String <日誌> 'trycloudflare.com' | Select -Last 1` 取新網址 → Pages Production 改對應變數（**兩個變數都要存在，別互相覆蓋**；結尾不加 `/`）→ Deployments「Retry deployment」
   - 2026-11-20 曾把 OSRM 網址誤填進 `VITE_MARTIN_URL` → 底圖空白、路徑規劃面板消失；驗證方式：抓正式站 `index-*.js` 確認兩個網址都在
-- **2026-11-23 兩條 tunnel 皆已停止**（使用者要求，先專心開發；正式站目前無後端），`cloudflared` 程序也已全部結束。下次重啟網址會變，表中網址已失效
+- 2026-11-27 重啟兩條 tunnel、push `main`（含地點搜尋）→ 正式站驗證 bundle `index-CJV_CGvF.js` 兩個網址正確、經 tunnel 抓圖磚 200。踩坑：Pages 變數手打少一個字母（`stick-unctional`）→ 底圖空白；**改變數後務必在 Deployments 的 Production 區塊 Retry，再抓 bundle 驗證**
+- 2026-11-23 兩條 tunnel 曾停止（使用者要求，先專心開發；正式站目前無後端），`cloudflared` 程序也已全部結束。下次重啟網址會變，表中網址已失效
 - **`Stop-ScheduledTask` 不會結束 `cloudflared` 子程序**（2026-11-23 發現 11/20 的舊程序仍在跑）→ 停止後再 `Get-Process cloudflared | Stop-Process -Force`
 - 停止／移除：`Stop-ScheduledTask <名稱>`；`Unregister-ScheduledTask <名稱> -Confirm:$false`。Martin 那條停掉 → 底圖空白；OSRM 那條停掉 → 算路線失敗（其餘功能正常）；公車動態直接連 Data.Taipei，不受影響
 - OSRM 容器（Docker Desktop **必須在執行**；皆 `--restart unless-stopped`，同在 docker network `osrm`）：
@@ -84,6 +85,15 @@ Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不
 | 25 | 多點路線（`Tasks/6`，參考 Google 地圖） | A／B／C… 地點清單（最多 10）、拖曳圓點或 Alt+↑↓ 排序、⊕ 新增目的地、反轉順序、每列 ×；欄位顯示 OSRM `/nearest` 道路名稱（無名顯示座標）；地圖標記字母與清單一致；新增 `routing/waypoints.ts` 純函式；vitest 174 項、typecheck、build 通過，本機瀏覽器驗證。差異：欄位不能輸入地址搜尋（#27 已改為可輸入地點名稱） | web/README.md、`Tasks/6-參考Google最短路徑.md` | web/README.md、`Question/1-最短路徑.md` |
 | 26 | 雙北區域庫 `osm_taipei`（`Tasks/7`） | 由 `osm_taiwan` `pg_dump -Fc`→`pg_restore` 複製，`06_clip_region.sql` 刪除與「臺北市 1293250 ∪ 新北市 1527220 外擴 0.005°」不相交的 feature（保留完整幾何；`land*` 不裁），再跑 01→02。DB 227 MB（全台 887 MB）。`03_verify` 除全台縣市／鄉鎮／村里數量門檻外皆通過。第二個 Martin 服務 `MartinTilesTaipei`（127.0.0.1:3002，`config.taipei.yaml`；安裝腳本加 `-ServiceId/-Database/-Port`）。前端 `pnpm dev:taipei` → localhost:5174（`.env.taipei.local`）。基隆被新北包圍但不在範圍內，顯示為空白 | `martin/06_clip_region.sql` |
 | 27 | 地點搜尋（`Tasks/6` 待辦：欄位輸入地點） | 採**靜態索引**（不需後端，正式站由 Pages 提供）：`martin/07_search_export.sql` 匯出 44.9 萬筆（道路含巷弄 17.3 萬、POI 17.5 萬、建物 5.7 萬、土地使用 2.7 萬、行政區 8,169、河川／水域 7,363），20 秒 → `pnpm search:build` 依前兩字分 512 片（共 20.3 MB，單片最大 258 KB）。路徑規劃欄位改為 combobox：台／臺、全形半形互通，`101` 可找到臺北101，依相符程度＋類型＋距地圖中心排序，選取後地圖移到該點。**無門牌地址**（OSM 稀疏、未匯入）。vitest 213 項、typecheck 通過，本機瀏覽器驗證（台北101 → 台北車站路線） | web/README.md |
+
+### 2026-11-27 工作紀錄
+
+- 啟動本機系統（Docker Desktop 原本未開 → 啟動後 OSRM 三個容器自動起來）；重啟兩條 quick tunnel、push `main`（`1c79d2c..9c3b820`，地點搜尋上線）、Pages 變數修正後正式站恢復（見上方）
+- **知識庫網站**（`知識庫/site-src/`，需求見 `知識庫/Matin/1-Martin-Postgis-Postgresql的架構與演算法.md`）：Vite + TS + GSAP 靜態站，19 章（架構 5 章＋14 個演算法：B+Tree、MVCC、Clock-sweep、WAL、Join、GiST、R-Tree、KNN、射線法／DE-9IM、Douglas–Peucker、Polylabel、裁切、Web Mercator、MVT），每個演算法附虛擬碼＋逐步動畫；演算法為純函式，vitest 31 項
+  - 本機 `pnpm build` → `知識庫/WebSite/`（已 gitignore）
+  - 公開版：https://dino5168.github.io/Martin-Postgis-Postgresql/（repo `dino5168/Martin-Postgis-Postgresql`，Actions 測試＋部署 Pages）；已去除本機路徑／服務名稱等細節
+  - 更新公開版：`git -c core.quotepath=false subtree push --prefix="知識庫/site-src" kb main`（中文路徑不加 quotepath 設定會失敗）
+- commits：`5101e79`（知識庫網站）＋本次 Progress；**皆未 push 到 `origin`**
 
 ### 2026-11-23 工作紀錄
 
