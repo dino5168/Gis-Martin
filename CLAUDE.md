@@ -55,6 +55,7 @@ pnpm dev          # http://localhost:5173（必須用 localhost：Martin CORS �
 pnpm test         # vitest：config / style-spec 驗證 / featureInfo / icons
 pnpm typecheck    # tsc --noEmit（strict）
 pnpm build        # → web/dist
+pnpm styles:export [MartinURL]   # 6 種主題 → repo 根目錄 Styles/<theme>.json（預設 http://localhost:3000；無 sprite，外部工具不顯示 POI 圖示）
 
 # DB 測試與基準（需先載入 .env、設 PGPASSWORD、PGCLIENTENCODING=UTF8）
 psql -U $env:OSM_IMPORT_USER -d $env:OSM_DB -f C:\gis\osm\martin\03_verify.sql

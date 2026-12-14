@@ -1,0 +1,2367 @@
+{
+  "version": 8,
+  "name": "Taiwan OSM (smooth)",
+  "glyphs": "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+  "sources": {
+    "taiwan": {
+      "type": "vector",
+      "url": "http://localhost:3000/land,boundaries,landuse,water,waterways,roads,transit,buildings,pois"
+    },
+    "buses": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": []
+      }
+    },
+    "route": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": []
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#cad7e0"
+      }
+    },
+    {
+      "id": "land-fill",
+      "type": "fill",
+      "source": "taiwan",
+      "source-layer": "land",
+      "paint": {
+        "fill-color": "#f5f5f3",
+        "fill-antialias": false
+      }
+    },
+    {
+      "id": "landuse-fill",
+      "type": "fill",
+      "source": "taiwan",
+      "source-layer": "landuse",
+      "paint": {
+        "fill-color": [
+          "match",
+          [
+            "get",
+            "type"
+          ],
+          [
+            "forest",
+            "wood",
+            "scrub",
+            "heath"
+          ],
+          "#e3ebdd",
+          [
+            "grass",
+            "grassland",
+            "meadow",
+            "park",
+            "garden",
+            "recreation_ground",
+            "golf_course",
+            "pitch",
+            "village_green"
+          ],
+          "#e6eddf",
+          [
+            "farmland",
+            "orchard",
+            "farmyard",
+            "vineyard",
+            "plant_nursery",
+            "aquaculture"
+          ],
+          "#eef0e6",
+          "residential",
+          "#f0efec",
+          [
+            "commercial",
+            "retail"
+          ],
+          "#f1edeb",
+          [
+            "industrial",
+            "quarry",
+            "landfill",
+            "railway"
+          ],
+          "#eeedf0",
+          "#efefec"
+        ],
+        "fill-opacity": 0.9
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "water-fill",
+      "type": "fill",
+      "source": "taiwan",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#cad7e0"
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "waterways-line",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "waterways",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#b3c6d4",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          8,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            "river",
+            0.8,
+            0.3
+          ],
+          14,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            "river",
+            4,
+            "canal",
+            2.5,
+            1.2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "buildings-fill",
+      "type": "fill",
+      "source": "taiwan",
+      "source-layer": "buildings",
+      "minzoom": 13,
+      "filter": [
+        "!=",
+        [
+          "get",
+          "is_part"
+        ],
+        true
+      ],
+      "paint": {
+        "fill-color": "#e4e2de",
+        "fill-outline-color": "#d8d5d0",
+        "fill-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.4,
+          15,
+          1
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "boundaries-village",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "boundaries",
+      "minzoom": 12,
+      "filter": [
+        "==",
+        [
+          "get",
+          "admin_level"
+        ],
+        9
+      ],
+      "paint": {
+        "line-color": "#dcdbe2",
+        "line-width": 0.6,
+        "line-dasharray": [
+          2,
+          2
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "boundaries-town",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "boundaries",
+      "minzoom": 9,
+      "filter": [
+        "in",
+        [
+          "get",
+          "admin_level"
+        ],
+        [
+          "literal",
+          [
+            7,
+            8
+          ]
+        ]
+      ],
+      "paint": {
+        "line-color": "#c2c0cc",
+        "line-width": 0.9,
+        "line-dasharray": [
+          3,
+          2
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "boundaries-country",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "boundaries",
+      "minzoom": 10,
+      "filter": [
+        "==",
+        [
+          "get",
+          "admin_level"
+        ],
+        2
+      ],
+      "paint": {
+        "line-color": "#a3a0b0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          10,
+          1.2,
+          12,
+          2
+        ],
+        "line-dasharray": [
+          4,
+          2
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "boundaries-county",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "boundaries",
+      "filter": [
+        "==",
+        [
+          "get",
+          "admin_level"
+        ],
+        4
+      ],
+      "paint": {
+        "line-color": "#a3a0b0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          5,
+          0.8,
+          12,
+          2
+        ],
+        "line-dasharray": [
+          4,
+          2
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "roads-path",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "roads",
+      "minzoom": 14,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "highway"
+        ],
+        [
+          "in",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "literal",
+            [
+              "footway",
+              "path",
+              "cycleway",
+              "steps",
+              "bridleway"
+            ]
+          ]
+        ]
+      ],
+      "paint": {
+        "line-color": "#c5b9a8",
+        "line-width": 1,
+        "line-dasharray": [
+          2,
+          1.5
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "roads-casing",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "roads",
+      "minzoom": 12,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "highway"
+        ],
+        [
+          "!",
+          [
+            "in",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "literal",
+              [
+                "footway",
+                "path",
+                "cycleway",
+                "steps",
+                "bridleway"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#dcd9d4",
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          5,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            2.3,
+            1.9
+          ],
+          10,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            4,
+            "primary",
+            3.5,
+            "secondary",
+            3,
+            2.5
+          ],
+          14,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            9.5,
+            "primary",
+            8,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            6.5,
+            [
+              "residential",
+              "unclassified",
+              "living_street",
+              "motorway_link",
+              "trunk_link",
+              "primary_link"
+            ],
+            5,
+            4
+          ],
+          18,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            29.5,
+            "primary",
+            25.5,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            21.5,
+            15.5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "roads-minor",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "roads",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "highway"
+        ],
+        [
+          "!",
+          [
+            "in",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "literal",
+              [
+                "footway",
+                "path",
+                "cycleway",
+                "steps",
+                "bridleway"
+              ]
+            ]
+          ]
+        ],
+        [
+          "!",
+          [
+            "in",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "literal",
+              [
+                "motorway",
+                "trunk",
+                "primary",
+                "secondary"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "motorway",
+            "motorway_link"
+          ],
+          "#f7d9a8",
+          [
+            "trunk",
+            "trunk_link"
+          ],
+          "#fbe6c2",
+          [
+            "primary",
+            "primary_link"
+          ],
+          "#ffffff",
+          [
+            "secondary",
+            "secondary_link"
+          ],
+          "#ffffff",
+          "#ffffff"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          5,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            0.8,
+            0.4
+          ],
+          10,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            2.5,
+            "primary",
+            2,
+            "secondary",
+            1.5,
+            1
+          ],
+          14,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            8,
+            "primary",
+            6.5,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            5,
+            [
+              "residential",
+              "unclassified",
+              "living_street",
+              "motorway_link",
+              "trunk_link",
+              "primary_link"
+            ],
+            3.5,
+            2.5
+          ],
+          18,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            28,
+            "primary",
+            24,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            20,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "id": "roads-major",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "roads",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "highway"
+        ],
+        [
+          "in",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "literal",
+            [
+              "motorway",
+              "trunk",
+              "primary",
+              "secondary"
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "motorway",
+            "motorway_link"
+          ],
+          "#f7d9a8",
+          [
+            "trunk",
+            "trunk_link"
+          ],
+          "#fbe6c2",
+          [
+            "primary",
+            "primary_link"
+          ],
+          "#ffffff",
+          [
+            "secondary",
+            "secondary_link"
+          ],
+          "#ffffff",
+          "#ffffff"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "exponential",
+            1.5
+          ],
+          [
+            "zoom"
+          ],
+          5,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            0.8,
+            0.4
+          ],
+          10,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            2.5,
+            "primary",
+            2,
+            "secondary",
+            1.5,
+            1
+          ],
+          14,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            8,
+            "primary",
+            6.5,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            5,
+            [
+              "residential",
+              "unclassified",
+              "living_street",
+              "motorway_link",
+              "trunk_link",
+              "primary_link"
+            ],
+            3.5,
+            2.5
+          ],
+          18,
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "motorway",
+              "trunk"
+            ],
+            28,
+            "primary",
+            24,
+            [
+              "secondary",
+              "tertiary"
+            ],
+            20,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "id": "railways-line",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "roads",
+      "filter": [
+        "==",
+        [
+          "get",
+          "kind"
+        ],
+        "railway"
+      ],
+      "paint": {
+        "line-color": "#c4c4c4",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          8,
+          1,
+          14,
+          2.5
+        ]
+      },
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "transit-casing",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "transit",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#ffffff",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          7,
+          2,
+          10,
+          3.5,
+          14,
+          6.5,
+          18,
+          12
+        ]
+      }
+    },
+    {
+      "id": "transit-line",
+      "type": "line",
+      "source": "taiwan",
+      "source-layer": "transit",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": [
+          "to-color",
+          [
+            "coalesce",
+            [
+              "get",
+              "colour"
+            ],
+            "#7d9fd1"
+          ],
+          "#7d9fd1"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          7,
+          1,
+          10,
+          2,
+          14,
+          4,
+          18,
+          8
+        ]
+      }
+    },
+    {
+      "id": "route-casing",
+      "type": "line",
+      "source": "route",
+      "filter": [
+        "==",
+        [
+          "get",
+          "role"
+        ],
+        "line"
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#ffffff",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          6,
+          5,
+          12,
+          8,
+          16,
+          12,
+          19,
+          18
+        ]
+      }
+    },
+    {
+      "id": "route-line",
+      "type": "line",
+      "source": "route",
+      "filter": [
+        "==",
+        [
+          "get",
+          "role"
+        ],
+        "line"
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#2f6fd6",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          6,
+          3,
+          12,
+          5,
+          16,
+          8,
+          19,
+          12
+        ]
+      }
+    },
+    {
+      "id": "buildings-3d",
+      "type": "fill-extrusion",
+      "source": "taiwan",
+      "source-layer": "buildings",
+      "minzoom": 15,
+      "layout": {
+        "visibility": "none"
+      },
+      "filter": [
+        "any",
+        [
+          "==",
+          [
+            "get",
+            "is_part"
+          ],
+          true
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "has_parts"
+          ],
+          true
+        ]
+      ],
+      "paint": {
+        "fill-extrusion-color": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "coalesce",
+            [
+              "get",
+              "render_height"
+            ],
+            6.4
+          ],
+          0,
+          "#ebe9e5",
+          30,
+          "#d9d6d1",
+          100,
+          "#c4c0ba",
+          300,
+          "#a9a49d"
+        ],
+        "fill-extrusion-height": [
+          "coalesce",
+          [
+            "get",
+            "render_height"
+          ],
+          6.4
+        ],
+        "fill-extrusion-base": [
+          "coalesce",
+          [
+            "get",
+            "render_min_height"
+          ],
+          0
+        ],
+        "fill-extrusion-opacity": 0.9,
+        "fill-extrusion-vertical-gradient": true
+      }
+    },
+    {
+      "id": "pois-symbol",
+      "type": "symbol",
+      "source": "taiwan",
+      "source-layer": "pois",
+      "filter": [
+        "<=",
+        [
+          "get",
+          "minzoom"
+        ],
+        [
+          "zoom"
+        ]
+      ],
+      "layout": {
+        "icon-image": [
+          "match",
+          [
+            "concat",
+            [
+              "get",
+              "class"
+            ],
+            "/",
+            [
+              "coalesce",
+              [
+                "get",
+                "subclass"
+              ],
+              ""
+            ]
+          ],
+          [
+            "railway/station",
+            "railway/halt"
+          ],
+          "maki-rail-transport-smooth",
+          [
+            "railway/tram_stop"
+          ],
+          "maki-rail-light-transport-smooth",
+          [
+            "public_transport/station"
+          ],
+          "maki-rail-metro-transport-smooth",
+          [
+            "public_transport/platform",
+            "amenity/bus_station"
+          ],
+          "maki-bus-transport-smooth",
+          [
+            "amenity/ferry_terminal"
+          ],
+          "maki-ferry-transport-smooth",
+          [
+            "amenity/fuel"
+          ],
+          "maki-fuel-transport-smooth",
+          [
+            "amenity/charging_station"
+          ],
+          "maki-charging-station-transport-smooth",
+          [
+            "amenity/parking"
+          ],
+          "maki-parking-transport-smooth",
+          [
+            "amenity/bicycle_rental"
+          ],
+          "maki-bicycle-share-transport-smooth",
+          [
+            "amenity/bicycle_repair_station"
+          ],
+          "maki-bicycle-transport-smooth",
+          [
+            "amenity/car_rental"
+          ],
+          "maki-car-rental-transport-smooth",
+          [
+            "amenity/car_wash"
+          ],
+          "maki-car-transport-smooth",
+          [
+            "amenity/motorcycle_rental"
+          ],
+          "maki-scooter-transport-smooth",
+          [
+            "amenity/taxi"
+          ],
+          "maki-taxi-transport-smooth",
+          [
+            "amenity/restaurant",
+            "amenity/food_court"
+          ],
+          "maki-restaurant-food-smooth",
+          [
+            "amenity/cafe"
+          ],
+          "maki-cafe-food-smooth",
+          [
+            "amenity/fast_food"
+          ],
+          "maki-fast-food-food-smooth",
+          [
+            "amenity/bar"
+          ],
+          "maki-bar-food-smooth",
+          [
+            "amenity/pub"
+          ],
+          "maki-beer-food-smooth",
+          [
+            "amenity/ice_cream"
+          ],
+          "maki-ice-cream-food-smooth",
+          [
+            "amenity/hospital"
+          ],
+          "maki-hospital-health-smooth",
+          [
+            "amenity/clinic",
+            "amenity/doctors"
+          ],
+          "maki-doctor-health-smooth",
+          [
+            "amenity/dentist"
+          ],
+          "maki-dentist-health-smooth",
+          [
+            "amenity/pharmacy"
+          ],
+          "maki-pharmacy-health-smooth",
+          [
+            "amenity/veterinary"
+          ],
+          "maki-veterinary-health-smooth",
+          [
+            "amenity/nursing_home"
+          ],
+          "maki-residential-community-health-smooth",
+          [
+            "amenity/school",
+            "amenity/kindergarten",
+            "amenity/childcare",
+            "amenity/prep_school",
+            "amenity/language_school"
+          ],
+          "maki-school-civic-smooth",
+          [
+            "amenity/music_school"
+          ],
+          "maki-music-civic-smooth",
+          [
+            "amenity/college",
+            "amenity/university"
+          ],
+          "maki-college-civic-smooth",
+          [
+            "amenity/library",
+            "amenity/public_bookcase"
+          ],
+          "maki-library-civic-smooth",
+          [
+            "amenity/townhall",
+            "amenity/courthouse"
+          ],
+          "maki-town-hall-civic-smooth",
+          [
+            "amenity/community_centre",
+            "amenity/social_facility"
+          ],
+          "maki-residential-community-civic-smooth",
+          [
+            "amenity/police"
+          ],
+          "maki-police-civic-smooth",
+          [
+            "amenity/fire_station"
+          ],
+          "maki-fire-station-civic-smooth",
+          [
+            "amenity/post_office"
+          ],
+          "maki-post-civic-smooth",
+          [
+            "amenity/prison"
+          ],
+          "maki-prison-civic-smooth",
+          [
+            "amenity/place_of_worship"
+          ],
+          "maki-place-of-worship-civic-smooth",
+          [
+            "amenity/grave_yard"
+          ],
+          "maki-cemetery-civic-smooth",
+          [
+            "amenity/toilets"
+          ],
+          "maki-toilet-civic-smooth",
+          [
+            "amenity/cinema"
+          ],
+          "maki-cinema-leisure-smooth",
+          [
+            "amenity/theatre",
+            "amenity/arts_centre",
+            "amenity/events_venue"
+          ],
+          "maki-theatre-leisure-smooth",
+          [
+            "amenity/nightclub"
+          ],
+          "maki-nightclub-leisure-smooth",
+          [
+            "amenity/karaoke_box"
+          ],
+          "maki-karaoke-leisure-smooth",
+          [
+            "amenity/internet_cafe",
+            "leisure/amusement_arcade"
+          ],
+          "maki-gaming-leisure-smooth",
+          [
+            "amenity/bbq",
+            "leisure/firepit"
+          ],
+          "maki-bbq-leisure-smooth",
+          [
+            "amenity/fountain"
+          ],
+          "maki-water-leisure-smooth",
+          [
+            "amenity/marketplace"
+          ],
+          "maki-grocery-food-smooth",
+          [
+            "leisure/playground"
+          ],
+          "maki-playground-leisure-smooth",
+          [
+            "leisure/picnic_table"
+          ],
+          "maki-picnic-site-leisure-smooth",
+          [
+            "leisure/fitness_station",
+            "leisure/fitness_centre"
+          ],
+          "maki-fitness-centre-leisure-smooth",
+          [
+            "leisure/pitch"
+          ],
+          "maki-pitch-leisure-smooth",
+          [
+            "leisure/sports_centre",
+            "leisure/stadium"
+          ],
+          "maki-stadium-leisure-smooth",
+          [
+            "leisure/park"
+          ],
+          "maki-park-leisure-smooth",
+          [
+            "leisure/garden"
+          ],
+          "maki-garden-leisure-smooth",
+          [
+            "leisure/swimming_pool"
+          ],
+          "maki-swimming-leisure-smooth",
+          [
+            "leisure/slipway"
+          ],
+          "maki-slipway-leisure-smooth",
+          [
+            "leisure/marina"
+          ],
+          "maki-harbor-leisure-smooth",
+          [
+            "tourism/information"
+          ],
+          "maki-information-tourism-smooth",
+          [
+            "tourism/attraction"
+          ],
+          "maki-attraction-tourism-smooth",
+          [
+            "tourism/viewpoint"
+          ],
+          "maki-viewpoint-tourism-smooth",
+          [
+            "tourism/artwork"
+          ],
+          "maki-monument-tourism-smooth",
+          [
+            "tourism/hotel",
+            "tourism/motel",
+            "tourism/hostel"
+          ],
+          "maki-lodging-tourism-smooth",
+          [
+            "tourism/guest_house",
+            "tourism/apartment"
+          ],
+          "maki-home-tourism-smooth",
+          [
+            "tourism/camp_site",
+            "tourism/camp_pitch"
+          ],
+          "maki-campsite-tourism-smooth",
+          [
+            "tourism/museum"
+          ],
+          "maki-museum-tourism-smooth",
+          [
+            "tourism/gallery"
+          ],
+          "maki-art-gallery-tourism-smooth",
+          [
+            "tourism/picnic_site"
+          ],
+          "maki-picnic-site-tourism-smooth",
+          [
+            "tourism/checkpoint"
+          ],
+          "maki-triangle-tourism-smooth",
+          [
+            "tourism/alpine_hut"
+          ],
+          "maki-shelter-tourism-smooth",
+          [
+            "tourism/zoo"
+          ],
+          "maki-zoo-tourism-smooth",
+          [
+            "tourism/aquarium"
+          ],
+          "maki-aquarium-tourism-smooth",
+          [
+            "tourism/theme_park"
+          ],
+          "maki-amusement-park-tourism-smooth",
+          [
+            "historic/memorial",
+            "historic/monument"
+          ],
+          "maki-monument-historic-smooth",
+          [
+            "historic/wayside_shrine"
+          ],
+          "maki-place-of-worship-historic-smooth",
+          [
+            "historic/tomb"
+          ],
+          "maki-cemetery-historic-smooth",
+          [
+            "historic/aircraft"
+          ],
+          "maki-airfield-historic-smooth",
+          [
+            "historic/castle",
+            "historic/city_gate"
+          ],
+          "maki-castle-historic-smooth",
+          [
+            "amenity/bank",
+            "office/financial",
+            "office/insurance"
+          ],
+          "maki-bank-office-smooth",
+          [
+            "amenity/coworking_space"
+          ],
+          "maki-commercial-office-smooth",
+          [
+            "office/government"
+          ],
+          "maki-town-hall-office-smooth",
+          [
+            "office/estate_agent"
+          ],
+          "maki-home-office-smooth",
+          [
+            "office/telecommunication"
+          ],
+          "maki-mobile-phone-office-smooth",
+          [
+            "office/diplomatic"
+          ],
+          "maki-embassy-office-smooth",
+          [
+            "office/religion"
+          ],
+          "maki-place-of-worship-office-smooth",
+          [
+            "office/educational_institution"
+          ],
+          "maki-school-office-smooth",
+          [
+            "office/university"
+          ],
+          "maki-college-office-smooth",
+          [
+            "office/travel_agent"
+          ],
+          "maki-suitcase-office-smooth",
+          [
+            "shop/convenience"
+          ],
+          "maki-convenience-shop-smooth",
+          [
+            "shop/supermarket",
+            "shop/greengrocer",
+            "shop/grocery",
+            "shop/food",
+            "shop/health_food"
+          ],
+          "maki-grocery-shop-smooth",
+          [
+            "shop/deli",
+            "shop/butcher"
+          ],
+          "maki-restaurant-shop-smooth",
+          [
+            "shop/seafood"
+          ],
+          "maki-restaurant-seafood-shop-smooth",
+          [
+            "shop/pasta"
+          ],
+          "maki-restaurant-noodle-shop-smooth",
+          [
+            "shop/bakery",
+            "shop/pastry"
+          ],
+          "maki-bakery-shop-smooth",
+          [
+            "shop/confectionery"
+          ],
+          "maki-confectionery-shop-smooth",
+          [
+            "shop/beverages",
+            "shop/tea"
+          ],
+          "maki-teahouse-shop-smooth",
+          [
+            "shop/coffee"
+          ],
+          "maki-cafe-shop-smooth",
+          [
+            "shop/alcohol",
+            "shop/wine"
+          ],
+          "maki-alcohol-shop-shop-smooth",
+          [
+            "shop/clothes",
+            "shop/fabric",
+            "shop/tailor",
+            "shop/fashion_accessories"
+          ],
+          "maki-clothing-store-shop-smooth",
+          [
+            "shop/shoes"
+          ],
+          "maki-shoe-shop-smooth",
+          [
+            "shop/jewelry"
+          ],
+          "maki-jewelry-store-shop-smooth",
+          [
+            "shop/watches"
+          ],
+          "maki-watch-shop-smooth",
+          [
+            "shop/optician"
+          ],
+          "maki-optician-shop-smooth",
+          [
+            "shop/hairdresser",
+            "shop/beauty"
+          ],
+          "maki-hairdresser-shop-smooth",
+          [
+            "shop/chemist",
+            "shop/herbalist",
+            "shop/medical_supply"
+          ],
+          "maki-pharmacy-shop-smooth",
+          [
+            "shop/laundry",
+            "shop/dry_cleaning"
+          ],
+          "maki-laundry-shop-smooth",
+          [
+            "shop/books"
+          ],
+          "maki-library-shop-smooth",
+          [
+            "shop/mobile_phone",
+            "shop/telecommunication"
+          ],
+          "maki-mobile-phone-shop-smooth",
+          [
+            "shop/hardware",
+            "shop/doityourself",
+            "shop/trade",
+            "shop/locksmith",
+            "shop/electrical",
+            "shop/doors",
+            "shop/repair"
+          ],
+          "maki-hardware-shop-smooth",
+          [
+            "shop/paint"
+          ],
+          "maki-paint-shop-smooth",
+          [
+            "shop/furniture",
+            "shop/bed",
+            "shop/kitchen",
+            "shop/interior_decoration",
+            "shop/curtain",
+            "shop/bathroom_furnishing",
+            "shop/lighting"
+          ],
+          "maki-furniture-shop-smooth",
+          [
+            "shop/gift"
+          ],
+          "maki-gift-shop-smooth",
+          [
+            "shop/florist"
+          ],
+          "maki-florist-shop-smooth",
+          [
+            "shop/garden_centre"
+          ],
+          "maki-garden-centre-shop-smooth",
+          [
+            "shop/farm",
+            "shop/agrarian"
+          ],
+          "maki-farm-shop-smooth",
+          [
+            "shop/car"
+          ],
+          "maki-car-shop-smooth",
+          [
+            "shop/car_repair",
+            "shop/car_parts",
+            "shop/tyres"
+          ],
+          "maki-car-repair-shop-smooth",
+          [
+            "shop/motorcycle",
+            "shop/motorcycle_repair"
+          ],
+          "maki-scooter-shop-smooth",
+          [
+            "shop/bicycle"
+          ],
+          "maki-bicycle-shop-smooth",
+          [
+            "shop/outdoor"
+          ],
+          "maki-campsite-shop-smooth",
+          [
+            "shop/pet",
+            "shop/pet_grooming"
+          ],
+          "maki-dog-park-shop-smooth",
+          [
+            "shop/video_games",
+            "shop/games"
+          ],
+          "maki-gaming-shop-smooth",
+          [
+            "shop/musical_instrument",
+            "shop/music",
+            "shop/hifi"
+          ],
+          "maki-music-shop-smooth",
+          [
+            "shop/art",
+            "shop/craft"
+          ],
+          "maki-art-gallery-shop-smooth",
+          [
+            "shop/religion"
+          ],
+          "maki-place-of-worship-shop-smooth",
+          [
+            "shop/funeral_directors"
+          ],
+          "maki-cemetery-shop-smooth",
+          [
+            "shop/travel_agency"
+          ],
+          "maki-suitcase-shop-smooth",
+          [
+            "shop/gas"
+          ],
+          "maki-fuel-shop-smooth",
+          [
+            "shop/water"
+          ],
+          "maki-drinking-water-shop-smooth",
+          [
+            "shop/wholesale"
+          ],
+          "maki-warehouse-shop-smooth",
+          [
+            "match",
+            [
+              "get",
+              "class"
+            ],
+            [
+              "shop"
+            ],
+            "maki-shop-shop-smooth",
+            [
+              "office"
+            ],
+            "maki-commercial-office-smooth",
+            [
+              "historic"
+            ],
+            "maki-historic-historic-smooth",
+            [
+              "leisure"
+            ],
+            "maki-park-leisure-smooth",
+            [
+              "case",
+              [
+                "in",
+                [
+                  "get",
+                  "class"
+                ],
+                [
+                  "literal",
+                  [
+                    "railway",
+                    "public_transport"
+                  ]
+                ]
+              ],
+              "poi-transit-smooth",
+              [
+                "<=",
+                [
+                  "get",
+                  "minzoom"
+                ],
+                14
+              ],
+              "poi-major-smooth",
+              "poi-default-smooth"
+            ]
+          ]
+        ],
+        "symbol-sort-key": [
+          "get",
+          "minzoom"
+        ],
+        "icon-padding": 2,
+        "text-field": [
+          "step",
+          [
+            "zoom"
+          ],
+          "",
+          15,
+          [
+            "coalesce",
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ]
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 11,
+        "text-offset": [
+          "case",
+          [
+            "any",
+            [
+              "in",
+              [
+                "concat",
+                [
+                  "get",
+                  "class"
+                ],
+                "/",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "subclass"
+                  ],
+                  ""
+                ]
+              ],
+              [
+                "literal",
+                [
+                  "railway/station",
+                  "railway/halt",
+                  "railway/tram_stop",
+                  "public_transport/station",
+                  "public_transport/platform",
+                  "amenity/bus_station",
+                  "amenity/ferry_terminal",
+                  "amenity/fuel",
+                  "amenity/charging_station",
+                  "amenity/parking",
+                  "amenity/bicycle_rental",
+                  "amenity/bicycle_repair_station",
+                  "amenity/car_rental",
+                  "amenity/car_wash",
+                  "amenity/motorcycle_rental",
+                  "amenity/taxi",
+                  "amenity/restaurant",
+                  "amenity/food_court",
+                  "amenity/cafe",
+                  "amenity/fast_food",
+                  "amenity/bar",
+                  "amenity/pub",
+                  "amenity/ice_cream",
+                  "amenity/hospital",
+                  "amenity/clinic",
+                  "amenity/doctors",
+                  "amenity/dentist",
+                  "amenity/pharmacy",
+                  "amenity/veterinary",
+                  "amenity/nursing_home",
+                  "amenity/school",
+                  "amenity/kindergarten",
+                  "amenity/childcare",
+                  "amenity/prep_school",
+                  "amenity/language_school",
+                  "amenity/music_school",
+                  "amenity/college",
+                  "amenity/university",
+                  "amenity/library",
+                  "amenity/public_bookcase",
+                  "amenity/townhall",
+                  "amenity/courthouse",
+                  "amenity/community_centre",
+                  "amenity/social_facility",
+                  "amenity/police",
+                  "amenity/fire_station",
+                  "amenity/post_office",
+                  "amenity/prison",
+                  "amenity/place_of_worship",
+                  "amenity/grave_yard",
+                  "amenity/toilets",
+                  "amenity/cinema",
+                  "amenity/theatre",
+                  "amenity/arts_centre",
+                  "amenity/events_venue",
+                  "amenity/nightclub",
+                  "amenity/karaoke_box",
+                  "amenity/internet_cafe",
+                  "amenity/bbq",
+                  "amenity/fountain",
+                  "amenity/marketplace",
+                  "leisure/playground",
+                  "leisure/picnic_table",
+                  "leisure/fitness_station",
+                  "leisure/fitness_centre",
+                  "leisure/pitch",
+                  "leisure/sports_centre",
+                  "leisure/stadium",
+                  "leisure/amusement_arcade",
+                  "leisure/park",
+                  "leisure/garden",
+                  "leisure/swimming_pool",
+                  "leisure/slipway",
+                  "leisure/marina",
+                  "leisure/firepit",
+                  "tourism/information",
+                  "tourism/attraction",
+                  "tourism/viewpoint",
+                  "tourism/artwork",
+                  "tourism/hotel",
+                  "tourism/motel",
+                  "tourism/hostel",
+                  "tourism/guest_house",
+                  "tourism/apartment",
+                  "tourism/camp_site",
+                  "tourism/camp_pitch",
+                  "tourism/museum",
+                  "tourism/gallery",
+                  "tourism/picnic_site",
+                  "tourism/checkpoint",
+                  "tourism/alpine_hut",
+                  "tourism/zoo",
+                  "tourism/aquarium",
+                  "tourism/theme_park",
+                  "historic/memorial",
+                  "historic/monument",
+                  "historic/wayside_shrine",
+                  "historic/tomb",
+                  "historic/aircraft",
+                  "historic/castle",
+                  "historic/city_gate",
+                  "amenity/bank",
+                  "amenity/coworking_space",
+                  "office/government",
+                  "office/estate_agent",
+                  "office/telecommunication",
+                  "office/diplomatic",
+                  "office/religion",
+                  "office/educational_institution",
+                  "office/university",
+                  "office/travel_agent",
+                  "office/financial",
+                  "office/insurance",
+                  "shop/convenience",
+                  "shop/supermarket",
+                  "shop/greengrocer",
+                  "shop/grocery",
+                  "shop/food",
+                  "shop/health_food",
+                  "shop/deli",
+                  "shop/butcher",
+                  "shop/seafood",
+                  "shop/pasta",
+                  "shop/bakery",
+                  "shop/pastry",
+                  "shop/confectionery",
+                  "shop/beverages",
+                  "shop/tea",
+                  "shop/coffee",
+                  "shop/alcohol",
+                  "shop/wine",
+                  "shop/clothes",
+                  "shop/fabric",
+                  "shop/tailor",
+                  "shop/fashion_accessories",
+                  "shop/shoes",
+                  "shop/jewelry",
+                  "shop/watches",
+                  "shop/optician",
+                  "shop/hairdresser",
+                  "shop/beauty",
+                  "shop/chemist",
+                  "shop/herbalist",
+                  "shop/medical_supply",
+                  "shop/laundry",
+                  "shop/dry_cleaning",
+                  "shop/books",
+                  "shop/mobile_phone",
+                  "shop/telecommunication",
+                  "shop/hardware",
+                  "shop/doityourself",
+                  "shop/trade",
+                  "shop/locksmith",
+                  "shop/electrical",
+                  "shop/doors",
+                  "shop/repair",
+                  "shop/paint",
+                  "shop/furniture",
+                  "shop/bed",
+                  "shop/kitchen",
+                  "shop/interior_decoration",
+                  "shop/curtain",
+                  "shop/bathroom_furnishing",
+                  "shop/lighting",
+                  "shop/gift",
+                  "shop/florist",
+                  "shop/garden_centre",
+                  "shop/farm",
+                  "shop/agrarian",
+                  "shop/car",
+                  "shop/car_repair",
+                  "shop/car_parts",
+                  "shop/tyres",
+                  "shop/motorcycle",
+                  "shop/motorcycle_repair",
+                  "shop/bicycle",
+                  "shop/outdoor",
+                  "shop/pet",
+                  "shop/pet_grooming",
+                  "shop/video_games",
+                  "shop/games",
+                  "shop/musical_instrument",
+                  "shop/music",
+                  "shop/hifi",
+                  "shop/art",
+                  "shop/craft",
+                  "shop/religion",
+                  "shop/funeral_directors",
+                  "shop/travel_agency",
+                  "shop/gas",
+                  "shop/water",
+                  "shop/wholesale"
+                ]
+              ]
+            ],
+            [
+              "in",
+              [
+                "get",
+                "class"
+              ],
+              [
+                "literal",
+                [
+                  "shop",
+                  "office",
+                  "historic",
+                  "leisure"
+                ]
+              ]
+            ]
+          ],
+          [
+            "literal",
+            [
+              0,
+              1.1
+            ]
+          ],
+          [
+            "literal",
+            [
+              0,
+              0.8
+            ]
+          ]
+        ],
+        "text-anchor": "top",
+        "text-max-width": 8,
+        "text-optional": true,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#9a8a84",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "label-roads",
+      "type": "symbol",
+      "source": "taiwan",
+      "source-layer": "roads",
+      "minzoom": 13,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "highway"
+        ],
+        [
+          "has",
+          "name"
+        ]
+      ],
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          10,
+          17,
+          13
+        ],
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#5a5a5a",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "label-towns",
+      "type": "symbol",
+      "source": "taiwan",
+      "source-layer": "boundaries",
+      "minzoom": 10,
+      "maxzoom": 13,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "Point"
+        ],
+        [
+          "in",
+          [
+            "get",
+            "admin_level"
+          ],
+          [
+            "literal",
+            [
+              7,
+              8
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 12,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#5a5a5a",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "label-counties",
+      "type": "symbol",
+      "source": "taiwan",
+      "source-layer": "boundaries",
+      "minzoom": 6,
+      "maxzoom": 10,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "Point"
+        ],
+        [
+          "==",
+          [
+            "get",
+            "admin_level"
+          ],
+          4
+        ]
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 14,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#a3a0b0",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "route-endpoints",
+      "type": "circle",
+      "source": "route",
+      "filter": [
+        "!=",
+        [
+          "get",
+          "role"
+        ],
+        "line"
+      ],
+      "paint": {
+        "circle-radius": 11,
+        "circle-color": [
+          "match",
+          [
+            "get",
+            "role"
+          ],
+          "end",
+          "#2f6fd6",
+          "#ffffff"
+        ],
+        "circle-stroke-color": [
+          "match",
+          [
+            "get",
+            "role"
+          ],
+          "end",
+          "#ffffff",
+          "#2f6fd6"
+        ],
+        "circle-stroke-width": 3
+      }
+    },
+    {
+      "id": "route-endpoint-labels",
+      "type": "symbol",
+      "source": "route",
+      "filter": [
+        "!=",
+        [
+          "get",
+          "role"
+        ],
+        "line"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "label"
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 12,
+        "text-allow-overlap": true,
+        "text-ignore-placement": true
+      },
+      "paint": {
+        "text-color": [
+          "match",
+          [
+            "get",
+            "role"
+          ],
+          "end",
+          "#ffffff",
+          "#2f6fd6"
+        ]
+      }
+    },
+    {
+      "id": "buses-heading",
+      "type": "symbol",
+      "source": "buses",
+      "filter": [
+        "!=",
+        [
+          "get",
+          "dir"
+        ],
+        "unknown"
+      ],
+      "layout": {
+        "icon-image": [
+          "match",
+          [
+            "get",
+            "dir"
+          ],
+          "go",
+          "bus-arrow-go-smooth",
+          "bus-arrow-back-smooth"
+        ],
+        "icon-rotate": [
+          "get",
+          "azimuth"
+        ],
+        "icon-rotation-alignment": "map",
+        "icon-offset": [
+          0,
+          -14
+        ],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "buses-symbol",
+      "type": "symbol",
+      "source": "buses",
+      "layout": {
+        "icon-image": [
+          "match",
+          [
+            "get",
+            "dir"
+          ],
+          "go",
+          "bus-go-smooth",
+          "back",
+          "bus-back-smooth",
+          "bus-unknown-smooth"
+        ],
+        "icon-allow-overlap": true,
+        "text-field": [
+          "step",
+          [
+            "zoom"
+          ],
+          "",
+          13,
+          [
+            "get",
+            "plate"
+          ]
+        ],
+        "text-font": [
+          "Open Sans Semibold"
+        ],
+        "text-size": 11,
+        "text-offset": [
+          0,
+          1.3
+        ],
+        "text-anchor": "top",
+        "text-optional": true,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#5a5a5a",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.5
+      }
+    }
+  ]
+}
