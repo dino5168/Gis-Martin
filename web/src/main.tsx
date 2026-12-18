@@ -2,10 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { parseConfig } from './config';
+import { registerPmtilesProtocol } from './map/pmtiles';
 import { configureMapLibreWorker } from './map/worker';
 import './styles.css';
 
 configureMapLibreWorker();
+registerPmtilesProtocol();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

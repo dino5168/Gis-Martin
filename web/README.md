@@ -28,13 +28,15 @@ pnpm dev                            # http://localhost:5173
 
 | 檔案 | 內容 |
 |---|---|
-| `src/config.ts` | 驗證 `VITE_MARTIN_URL`、選用的 `VITE_OSRM_URL`（Result type） |
+| `src/config.ts` | 驗證 `VITE_MARTIN_URL`、選用的 `VITE_OSRM_URL`、`VITE_PMTILES_URL`（Result type） |
 | `src/routing/` | 路徑規劃：OSRM 請求與回應驗證（`osrm.ts`）、地點清單純函式（`waypoints.ts`）、狀態與查詢（`useRoutePlanner.ts`） |
 | `src/map/style.ts` | MapLibre style、主題色盤（`THEMES`）、圖層群組（側欄開關） |
 | `src/map/themeStorage.ts` | 以 localStorage 記住使用者選的地圖樣式（不可用時退回預設） |
 | `src/map/featureInfo.ts` | 點選要素的屬性中文化與排序 |
 | `src/map/MapView.tsx` | 地圖元件（建立一次；主題、圖層開關、3D 都烘進 style，以 `setStyle(style, { diff: true })` 套用） |
 | `src/map/worker.ts` | 指定 MapLibre worker 網址（見下） |
+| `src/map/tileSource.ts` | 圖磚來源（Martin／PMTiles）型別、解析與 localStorage 記憶 |
+| `src/map/pmtiles.ts` | 註冊 `pmtiles://` protocol、讀檔案 header 的範圍與 zoom |
 | `src/search/` | 地點搜尋：靜態索引的正規化／分片／排序（`searchIndex.ts`，與 `scripts/build-search-index.ts` 共用）、下載與快取（`placeSearch.ts`）、類型中文（`placeType.ts`） |
 | `src/components/` | 側欄：圖層開關、要素資訊、公車動態、路徑規劃（地點欄位 `PlaceInput.tsx`） |
 
@@ -74,4 +76,7 @@ pnpm dev                            # http://localhost:5173
   - OSRM 的 NoRoute／NoSegment 以 HTTP 400 回 JSON，`fetchRoute()` 會先解析 body 顯示中文原因；換點或換 profile 時以 AbortController 取消未完成的請求。
 - **地圖樣式（主題）**：側欄「地圖樣式」下拉選單（`<select>`）切換 `預設`／`OSM Bright`／`柔和`／`暗色`／`黑白`／`黑白淡色`（柔和、黑白、黑白淡色分別參考 Stadia 的 Alidade Smooth、Stamen Toner、Toner Lite 的用途與配色方向，名稱不沿用其品牌）。Stadia 清單中的 Satellite／Terrain／Watercolor 需要衛星影像、地形陰影或水彩 raster 圖磚，本專案沒有這些資料來源，未提供。主題 id 會存進 localStorage，**不可改名**。各主題**只換色盤（`Palette`），圖層 id、filter、順序完全相同**，所以 `setStyle` diff 只會改 paint 屬性，相機與已載入圖磚不受影響。新增主題＝在 `style.ts` 加一份 `Palette` 並加入 `THEMES`（色值必須是 `#rrggbb`，POI 圓點由此產生）。POI 圖示 id 含主題名（`poi-major-dark`），因為 MapLibre 在 `setStyle` 後會保留已加入的圖片，共用 id 會沿用舊主題顏色。
   - OSM Bright 原始 style JSON（OpenMapTiles，CC-BY 4.0）是給 OpenMapTiles schema（`transportation`、`landcover`、`place`…）用的，與本專案 Martin 自訂的 9 層不相容，**無法直接載入**；此處只取其配色近似值。
+- **PMTiles 底圖**：側欄「圖磚來源」切換 Martin（即時）／PMTiles（離線檔），選擇存 localStorage（`gis-martin.tileSource`）。兩者 schema 相同，style 只換 `taiwan` source（`vectorSource()`），主題、3D、圖示、要素資訊都沿用；公車與路線 GeoJSON 不受影響。
+  - 檔案來源：mvt-studio 以 Martin `tile_*` function 匯出（z13–14），與 Martin 圖磚逐位元組相同；zoom 範圍與 bounds 由檔案 header 提供，範圍外不請求圖磚（只剩背景色）。
+  - `VITE_PMTILES_URL`：同源路徑（`/pmtiles/x.pmtiles`，開發時放 `public/pmtiles/`，不進 git）或 https 網址（正式站 Cloudflare R2，需 CORS：`GET`/`HEAD`、`range`、expose `etag`）；結尾必須是 `.pmtiles`。
 - **除錯**：開發模式下 `window.__map` 是 MapLibre 實例（production build 不會有）。

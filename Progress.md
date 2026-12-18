@@ -5,7 +5,7 @@
 
 ## 目前狀態（一句話）
 
-整條管線已在本機運作：PostGIS 有完整台灣資料，Martin 以 Windows 服務開機自動提供 MVT（9 層）。**前端已上線** https://gis-martin.pages.dev（Cloudflare Pages，GitHub `main` push 自動部署），功能：6 種地圖樣式、2D／3D（LOD1）、Maki POI 圖示、台北市公車即時動態（416 條路線）、**路徑規劃（自架 OSRM，開車／步行，地點可輸入名稱搜尋）**。**後端（Martin、OSRM）靠兩條 quick tunnel 暫時對外，2026-11-27 重啟，約 11-30 08:05 到期（之後未確認，可能已停 → 正式站底圖空白）**；長期需網域＋named tunnel。
+整條管線已在本機運作：PostGIS 有完整台灣資料，Martin 以 Windows 服務開機自動提供 MVT（9 層）。**前端已上線** https://gis-martin.pages.dev（Cloudflare Pages，GitHub `main` push 自動部署），功能：6 種地圖樣式、2D／3D（LOD1）、Maki POI 圖示、台北市公車即時動態（416 條路線）、**路徑規劃（自架 OSRM，開車／步行，地點可輸入名稱搜尋）**。**後端（Martin、OSRM）靠兩條 quick tunnel 暫時對外，2026-12-15 15:38 重啟，約 12-18 15:38 到期（Pages 變數需同步更新）**；長期需網域＋named tunnel。
 
 ### 2026-11-23 收工狀態（下次接續）
 
@@ -24,8 +24,8 @@
 
 | 排程工作 | 轉到 | 目前網址（Pages 變數） | 日誌 | 約略到期 |
 |---|---|---|---|---|
-| `GisMartin-QuickTunnel` | Martin `127.0.0.1:3000` | `https://southeast-cartoons-stick-functional.trycloudflare.com`（`VITE_MARTIN_URL`） | `C:\gis\osm\logs\quicktunnel.log` | 2026-11-30 08:05 |
-| `GisMartin-OsrmTunnel` | Caddy `127.0.0.1:5080` | `https://organized-fragrance-pork-before.trycloudflare.com`（`VITE_OSRM_URL`） | `C:\gis\osm\logs\osrmtunnel.log` | 2026-11-30 08:05 |
+| `GisMartin-QuickTunnel` | Martin `127.0.0.1:3000` | `https://mitsubishi-features-findings-donation.trycloudflare.com`（`VITE_MARTIN_URL`） | `C:\gis\osm\logs\quicktunnel.log` | 2026-12-18 15:38 |
+| `GisMartin-OsrmTunnel` | Caddy `127.0.0.1:5080` | `https://revised-touched-assumed-side.trycloudflare.com`（`VITE_OSRM_URL`） | `C:\gis\osm\logs\osrmtunnel.log` | 2026-12-18 15:38 |
 
 - 重啟步驟（每條各自）：`Start-ScheduledTask <名稱>` → `Select-String <日誌> 'trycloudflare.com' | Select -Last 1` 取新網址 → Pages Production 改對應變數（**兩個變數都要存在，別互相覆蓋**；結尾不加 `/`）→ Deployments「Retry deployment」
   - 2026-11-20 曾把 OSRM 網址誤填進 `VITE_MARTIN_URL` → 底圖空白、路徑規劃面板消失；驗證方式：抓正式站 `index-*.js` 確認兩個網址都在
@@ -85,6 +85,7 @@ Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不
 | 25 | 多點路線（`Tasks/6`，參考 Google 地圖） | A／B／C… 地點清單（最多 10）、拖曳圓點或 Alt+↑↓ 排序、⊕ 新增目的地、反轉順序、每列 ×；欄位顯示 OSRM `/nearest` 道路名稱（無名顯示座標）；地圖標記字母與清單一致；新增 `routing/waypoints.ts` 純函式；vitest 174 項、typecheck、build 通過，本機瀏覽器驗證。差異：欄位不能輸入地址搜尋（#27 已改為可輸入地點名稱） | web/README.md、`Tasks/6-參考Google最短路徑.md` | web/README.md、`Question/1-最短路徑.md` |
 | 26 | 雙北區域庫 `osm_taipei`（`Tasks/7`） | 由 `osm_taiwan` `pg_dump -Fc`→`pg_restore` 複製，`06_clip_region.sql` 刪除與「臺北市 1293250 ∪ 新北市 1527220 外擴 0.005°」不相交的 feature（保留完整幾何；`land*` 不裁），再跑 01→02。DB 227 MB（全台 887 MB）。`03_verify` 除全台縣市／鄉鎮／村里數量門檻外皆通過。第二個 Martin 服務 `MartinTilesTaipei`（127.0.0.1:3002，`config.taipei.yaml`；安裝腳本加 `-ServiceId/-Database/-Port`）。前端 `pnpm dev:taipei` → localhost:5174（`.env.taipei.local`）。基隆被新北包圍但不在範圍內，顯示為空白 | `martin/06_clip_region.sql` |
 | 27 | 地點搜尋（`Tasks/6` 待辦：欄位輸入地點） | 採**靜態索引**（不需後端，正式站由 Pages 提供）：`martin/07_search_export.sql` 匯出 44.9 萬筆（道路含巷弄 17.3 萬、POI 17.5 萬、建物 5.7 萬、土地使用 2.7 萬、行政區 8,169、河川／水域 7,363），20 秒 → `pnpm search:build` 依前兩字分 512 片（共 20.3 MB，單片最大 258 KB）。路徑規劃欄位改為 combobox：台／臺、全形半形互通，`101` 可找到臺北101，依相符程度＋類型＋距地圖中心排序，選取後地圖移到該點。**無門牌地址**（OSM 稀疏、未匯入）。vitest 213 項、typecheck 通過，本機瀏覽器驗證（台北101 → 台北車站路線） | web/README.md |
+| 28 | PMTiles 底圖（`Tasks/8`，分支 `pmtiles-basemap`） | 側欄「圖磚來源」Martin／PMTiles 二選一（`VITE_PMTILES_URL` 選用）；`pmtiles` 4.5.0 protocol，style 只換 source。檔案由 mvt-studio 以 9 支 `tile_*` function 匯出（z13–14），北投／士林 10 張與 Martin **逐位元組相同**。vitest 232 項、typecheck、build 通過；瀏覽器驗證：自動移到檔案範圍、9 層渲染、3D、公車保留、切回 Martin。**正式站（R2）未部署** | web/README.md、`Tasks/8-底圖使用PMTiles-實作計畫.md` |
 
 ### 2026-11-27 工作紀錄
 
@@ -189,6 +190,11 @@ Set-Location "D:\1-研發\3-Gis-Martin\web"; pnpm dev  # Vite 開發伺服器不
 - [ ] 前端元件（MapView、App）目前無自動化測試，僅以瀏覽器手動驗證
 - [ ] `tourism/information` 1.6 萬筆（其中 1.1 萬無名稱，多為步道導覽牌）在 z14 全數出圖，山區（陽明山）很擠 → 建議無名稱者延後到 z16（改 `01` 一行）
 - [ ] Maki 圖示 18 px 比原圓點大，碰撞偵測會藏掉較多 POI；若太稀疏，可把 z16 才出現的圖示縮為 15 px
+
+### 6. PMTiles 底圖
+
+- [ ] 正式站：R2 bucket＋CORS＋上傳（檔名含日期）→ Pages 設 `VITE_PMTILES_URL` → Retry → 抓 bundle 驗證
+- [ ] z13 部分圖磚過大：Martin `13/6861/3507` 解壓 1.02 MB（gzip 519 KB），`04_benchmark` 只量台北 101 沒抓到 → 調整 z13 建物／道路綜合化
 
 ### 5. 路徑規劃（OSRM）
 

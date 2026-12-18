@@ -7,11 +7,14 @@ import { FeatureInfo } from './components/FeatureInfo';
 import { LayerPanel } from './components/LayerPanel';
 import { RoutePanel } from './components/RoutePanel';
 import { StyleSwitcher } from './components/StyleSwitcher';
+import { TileSourceSwitcher } from './components/TileSourceSwitcher';
 import { ViewModeToggle } from './components/ViewModeToggle';
 import type { AppConfig } from './config';
 import { MapView, type MapFocus, type SelectedFeature, type ViewState } from './map/MapView';
 import { buildStyle, paletteOf, type LayerGroupId, type ThemeId } from './map/style';
+import { pmtilesExtent, type PmtilesExtent } from './map/pmtiles';
 import { browserStorage, loadTheme, saveTheme } from './map/themeStorage';
+import { loadTileSourceKind, resolveTileSource, saveTileSourceKind, type TileSourceKind } from './map/tileSource';
 import { routeBounds, routeToGeoJSON, type LngLat } from './routing/osrm';
 import { useRoutePlanner } from './routing/useRoutePlanner';
 import { createPlaceSearch } from './search/placeSearch';
@@ -37,6 +40,12 @@ export function App({ config }: AppProps) {
   const [view, setView] = useState<ViewState | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [threeD, setThreeD] = useState(false);
+  const [tileKind, setTileKind] = useState<TileSourceKind>(() => loadTileSourceKind(browserStorage()));
+  const tileSource = useMemo(
+    () => resolveTileSource(tileKind, config.martinUrl, config.pmtilesUrl, window.location.origin),
+    [tileKind, config.martinUrl, config.pmtilesUrl],
+  );
+  const [pmtiles, setPmtiles] = useState<PmtilesExtent | null>(null);
   // 圖層關閉時停止輪詢（每次都要下載全市約 50 KB）
   const busesOn = !hiddenGroups.has('buses');
   const busRoutes = useBusRoutes(busesOn);
@@ -75,6 +84,29 @@ export function App({ config }: AppProps) {
   // 地圖中心放 ref：拖曳地圖時不必重建 search 函式（否則每次移動都重 render 面板）
   const centerRef = useRef<LngLat>([121.5, 25.05]);
   if (view) centerRef.current = [view.lng, view.lat];
+  const viewRef = useRef<ViewState | null>(null);
+  viewRef.current = view;
+
+  // 切到 PMTiles：讀 header 取得範圍；目前畫面不在檔案範圍內（或 zoom 太小只剩背景）就移過去
+  useEffect(() => {
+    if (tileSource.kind !== 'pmtiles') return;
+    let cancelled = false;
+    void pmtilesExtent(tileSource.url).then((r) => {
+      if (cancelled) return;
+      if (r.error) {
+        setMapError(r.error.message);
+        return;
+      }
+      setPmtiles(r.data);
+      const v = viewRef.current;
+      const [[w, s], [e, n]] = r.data.bounds;
+      const inside = v !== null && v.lng >= w && v.lng <= e && v.lat >= s && v.lat <= n;
+      if (!inside || (v !== null && v.zoom < r.data.minZoom)) setFocus({ bounds: r.data.bounds });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tileSource]);
   const searchPlaces = useCallback(
     (query: string, signal: AbortSignal) => placeSearch.search(query, centerRef.current, signal),
     [placeSearch],
@@ -95,13 +127,18 @@ export function App({ config }: AppProps) {
   }, [planner.route]);
 
   const style = useMemo(
-    () => buildStyle(config.martinUrl, { theme, hiddenGroups, threeD, buses: bus.buses, route: routeData }),
-    [config.martinUrl, theme, hiddenGroups, threeD, bus.buses, routeData],
+    () => buildStyle(tileSource, { theme, hiddenGroups, threeD, buses: bus.buses, route: routeData }),
+    [tileSource, theme, hiddenGroups, threeD, bus.buses, routeData],
   );
 
   const changeTheme = useCallback((next: ThemeId) => {
     setTheme(next);
     saveTheme(browserStorage(), next);
+  }, []);
+
+  const changeTileKind = useCallback((next: TileSourceKind) => {
+    setTileKind(next);
+    saveTileSourceKind(browserStorage(), next);
   }, []);
 
   const toggleGroup = useCallback((group: LayerGroupId) => {
@@ -121,6 +158,13 @@ export function App({ config }: AppProps) {
           <p>OSM → PostGIS → Martin → MapLibre</p>
         </header>
         <StyleSwitcher theme={theme} onChange={changeTheme} />
+        {config.pmtilesUrl && (
+          <TileSourceSwitcher
+            kind={tileSource.kind}
+            pmtilesZoom={pmtiles && { min: pmtiles.minZoom, max: pmtiles.maxZoom }}
+            onChange={changeTileKind}
+          />
+        )}
         <ViewModeToggle threeD={threeD} buildingsHidden={hiddenGroups.has('buildings')} onChange={setThreeD} />
         {config.osrmUrl && <RoutePanel planner={planner} search={searchPlaces} onPlace={placeFromSearch} />}
         <LayerPanel hiddenGroups={hiddenGroups} palette={paletteOf(theme)} onToggle={toggleGroup} />
@@ -157,6 +201,8 @@ export function App({ config }: AppProps) {
         {view && (
           <div className="statusbar" aria-live="polite">
             z{view.zoom.toFixed(1)} · {view.lng.toFixed(5)}, {view.lat.toFixed(5)}（EPSG:4326）
+            {tileSource.kind === 'pmtiles' && ' · PMTiles'}
+            {tileSource.kind === 'pmtiles' && pmtiles && view.zoom < pmtiles.minZoom && `（放大到 z${pmtiles.minZoom} 以上才有底圖）`}
           </div>
         )}
       </main>

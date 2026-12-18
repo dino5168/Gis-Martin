@@ -28,9 +28,13 @@ import {
   ROUTE_SOURCE_ID,
   SOURCE_LAYERS,
   THEMES,
+  vectorSource,
 } from './style';
+import type { TileSource } from './tileSource';
 
-const style = buildStyle('http://localhost:3000');
+const MARTIN: TileSource = { kind: 'martin', url: 'http://localhost:3000' };
+
+const style = buildStyle(MARTIN);
 
 describe('buildStyle', () => {
   it('passes MapLibre style-spec validation', () => {
@@ -181,7 +185,7 @@ describe('POI layer', () => {
   });
 
   it.each(THEMES.map((t) => t.id))('%s theme only references icons MapView can generate', (theme) => {
-    const themed = buildStyle('http://localhost:3000', { theme }).layers.find((l) => l.id === 'pois-symbol');
+    const themed = buildStyle(MARTIN, { theme }).layers.find((l) => l.id === 'pois-symbol');
     const iconExpr = JSON.stringify(themed?.type === 'symbol' ? themed.layout?.['icon-image'] : null);
     const referenced = new Set([...iconExpr.matchAll(/"((?:poi|maki)-[a-z-]+)"/g)].map((m) => m[1] ?? ''));
     const known = new Set([...Object.keys(POI_ICONS), ...Object.keys(MAKI_ICONS)]);
@@ -200,7 +204,7 @@ describe('POI Maki icons', () => {
     'museum', 'checkpoint', 'picnic_site', 'motel', 'gallery', 'apartment', 'camp_pitch', 'alpine_hut',
   ];
   const iconExpr = (theme: (typeof THEMES)[number]['id']): string => {
-    const layer = buildStyle('http://localhost:3000', { theme }).layers.find((l) => l.id === 'pois-symbol');
+    const layer = buildStyle(MARTIN, { theme }).layers.find((l) => l.id === 'pois-symbol');
     return JSON.stringify(layer?.type === 'symbol' ? layer.layout?.['icon-image'] : null);
   };
 
@@ -249,19 +253,19 @@ describe('themes', () => {
   const ids = (s: ReturnType<typeof buildStyle>): string[] => s.layers.map((l) => l.id);
 
   it.each(THEMES.map((t) => t.id))('%s passes MapLibre style-spec validation', (theme) => {
-    const errors = validateStyleMin(buildStyle('http://localhost:3000', { theme }));
+    const errors = validateStyleMin(buildStyle(MARTIN, { theme }));
     expect(errors.map((e) => e.message)).toEqual([]);
   });
 
   it('keeps identical layer ids and order so setStyle diff only touches paint', () => {
     for (const t of THEMES) {
-      expect(ids(buildStyle('http://localhost:3000', { theme: t.id }))).toEqual(ids(style));
+      expect(ids(buildStyle(MARTIN, { theme: t.id }))).toEqual(ids(style));
     }
   });
 
   it('paints the background with the theme sea colour', () => {
     for (const t of THEMES) {
-      const [background] = buildStyle('http://localhost:3000', { theme: t.id }).layers;
+      const [background] = buildStyle(MARTIN, { theme: t.id }).layers;
       expect(background?.type === 'background' ? background.paint?.['background-color'] : null).toBe(t.palette.sea);
     }
   });
@@ -283,14 +287,14 @@ describe('visibility baked into the style', () => {
     s.layers.find((l) => l.id === id)?.layout?.visibility;
 
   it('hides layers of hidden groups and shows 3D buildings only in 3D mode', () => {
-    const s = buildStyle('http://localhost:3000', { theme: 'dark', hiddenGroups: new Set(['roads']), threeD: true });
+    const s = buildStyle(MARTIN, { theme: 'dark', hiddenGroups: new Set(['roads']), threeD: true });
     expect(visibilityOf(s, 'roads-major')).toBe('none');
     expect(visibilityOf(s, 'water-fill')).toBe('visible');
     expect(visibilityOf(s, BUILDINGS_3D_LAYER_ID)).toBe('visible');
   });
 
   it('leaves the sea/land base layers without a visibility override', () => {
-    const s = buildStyle('http://localhost:3000', { hiddenGroups: new Set(['landuse']) });
+    const s = buildStyle(MARTIN, { hiddenGroups: new Set(['landuse']) });
     expect(visibilityOf(s, 'background')).toBeUndefined();
     expect(visibilityOf(s, 'land-fill')).toBeUndefined();
   });
@@ -313,7 +317,7 @@ describe('live buses', () => {
   };
 
   it('puts bus positions into a GeoJSON source of the style', () => {
-    const s = buildStyle('http://localhost:3000', { buses: sample });
+    const s = buildStyle(MARTIN, { buses: sample });
     expect(s.sources[BUS_SOURCE_ID]).toEqual({ type: 'geojson', data: sample });
     expect(validateStyleMin(s).map((e) => e.message)).toEqual([]);
   });
@@ -356,7 +360,7 @@ describe('route overlay', () => {
   };
 
   it('puts the route into a GeoJSON source and stays valid', () => {
-    const s = buildStyle('http://localhost:3000', { route });
+    const s = buildStyle(MARTIN, { route });
     expect(s.sources[ROUTE_SOURCE_ID]).toEqual({ type: 'geojson', data: route });
     expect(validateStyleMin(s).map((e) => e.message)).toEqual([]);
   });
@@ -373,7 +377,7 @@ describe('route overlay', () => {
 
   it.each(THEMES.map((t) => t.id))('%s theme colours the route line', (theme) => {
     const t = THEMES.find((x) => x.id === theme);
-    const line = buildStyle('http://localhost:3000', { theme }).layers.find((l) => l.id === 'route-line');
+    const line = buildStyle(MARTIN, { theme }).layers.find((l) => l.id === 'route-line');
     expect(line?.type === 'line' ? line.paint?.['line-color'] : null).toBe(t?.palette.route);
   });
 });
@@ -383,5 +387,28 @@ describe('compositeTileJsonUrl', () => {
     expect(compositeTileJsonUrl('https://t.example.com/m')).toBe(
       'https://t.example.com/m/land,boundaries,landuse,water,waterways,roads,transit,buildings,pois',
     );
+  });
+});
+
+describe('vectorSource', () => {
+  it('uses the Martin composite TileJSON', () => {
+    expect(vectorSource({ kind: 'martin', url: 'https://t.example.com' })).toEqual({
+      type: 'vector',
+      url: compositeTileJsonUrl('https://t.example.com'),
+    });
+  });
+
+  it('uses the pmtiles protocol for an archive', () => {
+    expect(vectorSource({ kind: 'pmtiles', url: 'https://r2.example.com/a.pmtiles' })).toEqual({
+      type: 'vector',
+      url: 'pmtiles://https://r2.example.com/a.pmtiles',
+    });
+  });
+
+  it('keeps every layer when the base map comes from PMTiles', () => {
+    const s = buildStyle({ kind: 'pmtiles', url: 'http://localhost:5173/pmtiles/a.pmtiles' });
+    expect(validateStyleMin(s).map((e) => e.message)).toEqual([]);
+    expect(s.layers.map((l) => l.id)).toEqual(style.layers.map((l) => l.id));
+    expect(s.sources.buses).toEqual(style.sources.buses);
   });
 });
