@@ -6,6 +6,32 @@ export interface AppConfig {
   martinUrl: string;
   /** OSRM base URL without trailing slash; null hides route planning (not deployed yet). */
   osrmUrl: string | null;
+  /** PMTiles archive URL or root-relative path (`/pmtiles/x.pmtiles`); null hides the tile-source switch. */
+  pmtilesUrl: string | null;
+}
+
+/**
+ * Validates the PMTiles archive location.
+ *
+ * Args:
+ *   raw: Trimmed, non-empty value of `VITE_PMTILES_URL`.
+ *   isProd: True for production builds; http is then rejected.
+ *
+ * Returns:
+ *   The URL or root-relative path unchanged, or an error.
+ */
+function parsePmtilesUrl(raw: string, isProd: boolean): Result<string> {
+  const name = 'VITE_PMTILES_URL';
+  // 開發時檔案放 web/public/pmtiles/，以同源路徑提供（Vite 靜態檔支援 Range）
+  const relative = raw.startsWith('/') && !raw.startsWith('//');
+  if (!relative) {
+    const base = parseBaseUrl(name, raw, isProd);
+    if (base.error) return base;
+  }
+  if (!/\.pmtiles$/i.test(new URL(raw, 'http://local').pathname)) {
+    return err(`${name} 必須指向 .pmtiles 檔：${raw}`);
+  }
+  return ok(raw);
 }
 
 /**
@@ -67,10 +93,22 @@ export function parseConfig(
   if (martin.error) return err(martin.error.message);
 
   // OSRM 為選用：未設定時不顯示路徑規劃，地圖其餘功能照常
+  let osrmUrl: string | null = null;
   const osrmRaw = env.VITE_OSRM_URL?.trim();
-  if (!osrmRaw) return ok({ martinUrl: martin.data, osrmUrl: null });
-  const osrm = parseBaseUrl('VITE_OSRM_URL', osrmRaw, isProd);
-  if (osrm.error) return err(osrm.error.message);
+  if (osrmRaw) {
+    const osrm = parseBaseUrl('VITE_OSRM_URL', osrmRaw, isProd);
+    if (osrm.error) return err(osrm.error.message);
+    osrmUrl = osrm.data;
+  }
 
-  return ok({ martinUrl: martin.data, osrmUrl: osrm.data });
+  // PMTiles 為選用：未設定時不顯示圖磚來源切換
+  let pmtilesUrl: string | null = null;
+  const pmtilesRaw = env.VITE_PMTILES_URL?.trim();
+  if (pmtilesRaw) {
+    const pmtiles = parsePmtilesUrl(pmtilesRaw, isProd);
+    if (pmtiles.error) return err(pmtiles.error.message);
+    pmtilesUrl = pmtiles.data;
+  }
+
+  return ok({ martinUrl: martin.data, osrmUrl, pmtilesUrl });
 }

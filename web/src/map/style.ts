@@ -4,7 +4,9 @@ import type {
   ExpressionSpecification,
   LayerSpecification,
   StyleSpecification,
+  VectorSourceSpecification,
 } from '@maplibre/maplibre-gl-style-spec';
+import type { TileSource } from './tileSource';
 
 /** Martin source ids, which are also the MVT `source-layer` names. */
 export const SOURCE_LAYERS = [
@@ -1300,6 +1302,25 @@ export function compositeTileJsonUrl(martinUrl: string): string {
   return `${martinUrl}/${SOURCE_LAYERS.join(',')}`;
 }
 
+/**
+ * Returns the vector source spec of a tile source.
+ *
+ * Martin and PMTiles archives (exported from the same tile functions) share the
+ * layer schema, so every style layer works with either. Zoom range and bounds come
+ * from the TileJSON (Martin) or the archive header (pmtiles protocol).
+ *
+ * Args:
+ *   source: Martin base URL or absolute PMTiles archive URL.
+ *
+ * Returns:
+ *   The `taiwan` vector source.
+ */
+export function vectorSource(source: TileSource): VectorSourceSpecification {
+  return source.kind === 'martin'
+    ? { type: 'vector', url: compositeTileJsonUrl(source.url) }
+    : { type: 'vector', url: `pmtiles://${source.url}` };
+}
+
 /** Runtime choices baked into the style. */
 export interface StyleOptions {
   theme?: ThemeId;
@@ -1320,14 +1341,14 @@ export interface StyleOptions {
  * combination of changes without the theme switch resetting visibility.
  *
  * Args:
- *   martinUrl: Validated Martin base URL without trailing slash.
+ *   source: Base-map tile source (Martin or a PMTiles archive).
  *   options: Theme, hidden layer groups, 3D mode and GeoJSON overlays; defaults to the default theme,
  *     all groups on, 2D, no buses and no route.
  *
  * Returns:
  *   A MapLibre style specification (v8).
  */
-export function buildStyle(martinUrl: string, options: StyleOptions = {}): StyleSpecification {
+export function buildStyle(source: TileSource, options: StyleOptions = {}): StyleSpecification {
   const {
     theme = DEFAULT_THEME,
     hiddenGroups = new Set<LayerGroupId>(),
@@ -1341,7 +1362,7 @@ export function buildStyle(martinUrl: string, options: StyleOptions = {}): Style
     name: `Taiwan OSM (${theme})`,
     glyphs: GLYPHS_URL,
     sources: {
-      [SOURCE_ID]: { type: 'vector', url: compositeTileJsonUrl(martinUrl) },
+      [SOURCE_ID]: vectorSource(source),
       // 公車資料若放在 style 外以 setData 更新，下一次 setStyle diff 會把它比對回空資料；放進 style 才一致
       [BUS_SOURCE_ID]: { type: 'geojson', data: buses },
       [ROUTE_SOURCE_ID]: { type: 'geojson', data: route },
