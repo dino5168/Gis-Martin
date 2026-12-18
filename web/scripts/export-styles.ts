@@ -20,7 +20,7 @@ import { runnerImport } from 'vite';
  */
 interface StyleModule {
   THEMES: readonly { id: string; label: string }[];
-  buildStyle(martinUrl: string, options: { theme: string }): { layers: readonly unknown[] };
+  buildStyle(source: { kind: 'martin'; url: string }, options: { theme: string }): { layers: readonly unknown[] };
 }
 
 const DEFAULT_MARTIN_URL = 'http://localhost:3000';
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
 
   mkdirSync(OUT_DIR, { recursive: true });
   for (const { id, label } of style.THEMES) {
-    const spec = style.buildStyle(martinUrl, { theme: id });
+    const spec = style.buildStyle({ kind: 'martin', url: martinUrl }, { theme: id });
     const file = join(OUT_DIR, `${id}.json`);
     writeFileSync(file, `${JSON.stringify(spec, null, 2)}\n`, 'utf8');
     console.log(`${label.padEnd(10)} → ${file}（${spec.layers.length} 個圖層）`);

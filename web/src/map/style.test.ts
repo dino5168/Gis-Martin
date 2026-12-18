@@ -44,7 +44,7 @@ describe('buildStyle', () => {
 
   // scripts/export-styles.ts 把每個主題輸出到 Styles/，外部工具直接載入，所以每個都要合法
   it.each(THEMES.map((t) => t.id))('%s theme passes style-spec validation', (theme) => {
-    const errors = validateStyleMin(buildStyle('http://localhost:3000', { theme }));
+    const errors = validateStyleMin(buildStyle(MARTIN, { theme }));
     expect(errors.map((e) => e.message)).toEqual([]);
   });
 
